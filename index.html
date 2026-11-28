@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbyATSa-73P1MZuVLJGx6yg6XJjQokfbkgVVadN3D5y3oNdjltRdHF8Cj6Q2_6RN450JAg/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbyRz5_G8rXh6kGZLQf0eBZLT8G4YFp-hwOzRs1VFcHav-c80B2byVVG_NeGPLmMvdawEw/exec";
 
 
 ;
@@ -9447,6 +9447,264 @@ window.aresEjercicio = { abrir: abrir, cerrar: cerrar, leer: leer, csvANiveles: 
 })();
 </script>
 <!-- ===== FIN BLOQUE EJERCICIO ===== -->
+<!-- ===== INICIO BLOQUE CASOS ===== -->
+<script>
+/* A.R.E.S.: Casos de decisión (solo teatros de tipo EJERCICIO). Entrenamiento individual: situaciones con opciones + justificación, tiempo limitado por decisión,
+   ramificación según lo decidido, puntaje por dimensión, informe PDF e historial. Los escenarios son FICTICIOS. El puntaje lo calcula el cliente (orientativo). */
+(function () {
+'use strict';
+/* ---- Escenarios (ficticios) ---- */
+const O = (id, txt, q, d, fb, o) => Object.assign({ id: id, txt: txt, q: q, d: d, fb: fb }, o || {});
+const N = (id, titulo, sit, t, crit, op, o) => Object.assign({ id: id, titulo: titulo, sit: sit, t: t, crit: crit, op: op, agrega: [], info: [] }, o || {});
+const ESC = [
+{ id: 'CRECIDA', nombre: 'Crecida: el agua llega a la base', dur: '15-20 min', intro: 'Usted es el Jefe de Operaciones de una base aérea ubicada cerca de un río. Hay una crecida en curso y debe conducir la protección de personal, medios e instalaciones. Los datos son ficticios.', nodos: [
+ N('c1', 'Alerta temprana', 'El boletín hidrológico informa que el río sube 30 cm por día y que el pico se espera en 72 horas, con una cota cercana al límite de la base. Aún no hay agua dentro del perímetro.', 120, 'Una alerta temprana se confirma por una segunda fuente y se activa el plan de contingencia sin esperar al daño: el tiempo es el recurso que más se pierde.', [
+  O('a', 'Activar el plan de contingencia, reunir a los jefes de sección y pedir confirmación del pico al organismo hidrológico.', 2, [2, 1, 1, 2], 'Acertado: se gana tiempo y se confirma el dato.'),
+  O('b', 'Esperar hasta mañana por si el río deja de subir.', 0, [-2, -1, 0, -2], 'Se pierde la ventana de preparación sin ninguna garantía.'),
+  O('c', 'Trasladar los medios aéreos a otro aeródromo sin confirmar el dato ni informar.', 1, [1, -1, -1, -2], 'Protege medios pero sin coordinación ni confirmación; deja a la base sin capacidad de forma prematura.')],
+  { info: [{ txt: 'Parte de la guardia: hay agua en la calle de acceso sur.', f: true }, { txt: 'Rumor por radio: "se rompió un dique aguas arriba".', f: false }] }),
+ N('c2', 'Prioridades de protección', 'Faltan 24 horas para el pico. Tiene una bomba de achique, 400 bolsas de arena y dos camiones. No alcanza para todo.', 120, 'Se protege primero lo que, si falla, genera un riesgo mayor: energía, combustibles, munición y sanidad; lo reemplazable queda después.', [
+  O('a', 'Proteger primero el depósito de combustible, la generación eléctrica y la enfermería.', 2, [2, 2, 1, 0], 'Acertado: son los puntos que sostienen todo lo demás y generan mayor riesgo si fallan.'),
+  O('b', 'Proteger primero los hangares y repartir el resto.', 1, [1, 1, 0, 0], 'Razonable, pero los medios aéreos pueden trasladarse; las bolsas rendían más en otro sitio.'),
+  O('c', 'Proteger primero los edificios administrativos.', 0, [-1, -2, -1, 0], 'Se prioriza lo reemplazable y se dejan sin protección los puntos críticos.', { set: ['sinprot'] })]),
+ N('c3', 'Medios aéreos', 'Hay cuatro aeronaves en el hangar de la zona baja. Mañana hay ventana de buen tiempo; luego se prevé lluvia.', 90, 'Los medios que se pueden mover se mueven a tiempo y con coordinación; esperar a la lluvia reduce las opciones.', [
+  O('a', 'Trasladar las cuatro aeronaves al aeródromo alterno en la ventana de buen tiempo, coordinando con control y con el alterno.', 2, [2, 1, 1, 2], 'Acertado: se preservan los medios y se mantiene la capacidad operativa.'),
+  O('b', 'Dejarlas en el hangar elevadas sobre tacos.', 0, [-2, -2, -1, 0], 'Si el agua supera la cota se pierden las cuatro aeronaves.'),
+  O('c', 'Trasladar dos y dejar dos hasta ver la evolución del río.', 1, [0, -1, 0, 0], 'Reduce el riesgo a la mitad, pero la ventana no volverá.')]),
+ N('c4', 'Familias en barrio militar', 'Sesenta familias viven en el barrio militar de la zona baja. Hay niños y adultos mayores.', 120, 'La vida y la seguridad de las personas van antes que los bienes. La evacuación se ordena, se censa y se informa.', [
+  O('a', 'Evacuación ordenada a alojamiento en zona alta, con censo, puntos de reunión y transporte para quien lo necesite.', 2, [2, 1, 1, 2], 'Acertado: evacuación anticipada, controlada y con registro de las personas.'),
+  O('b', 'Informar la situación y que cada familia decida por su cuenta.', 0, [-2, -1, 0, -2], 'Sin conducción se pierde el control y se expone a quienes no pueden moverse solos.'),
+  O('c', 'Evacuar primero a familias con niños y mayores; el resto, después y si hace falta.', 1, [1, 0, 0, 0], 'Prioriza bien, pero dejar al resto sin plan genera una evacuación tardía y desordenada.')]),
+ N('c5', 'Pedido de apoyo externo', 'La Defensa Civil provincial pide dos camiones y un bote para una localidad vecina anegada. Su propia situación aún es crítica.', 90, 'Se apoya a la comunidad sin comprometer la propia capacidad: se ofrece lo que se puede, se mantiene reserva y se informa al escalón superior.', [
+  O('a', 'Ofrecer un camión y un bote, mantener la reserva y reportar la decisión al escalón superior.', 2, [1, 1, 2, 2], 'Acertado: ayuda proporcionada, reserva propia y cadena de mando informada.'),
+  O('b', 'Rechazar el pedido sin explicar.', 0, [0, -1, 0, -2], 'Se rompe la coordinación con la autoridad civil sin necesidad.'),
+  O('c', 'Enviar todos los medios pedidos y quedar sin reserva.', 1, [-1, -1, -2, 0], 'Ayuda, pero deja a la base sin capacidad ante un empeoramiento.')]),
+ N('c6', 'El pico supera lo previsto', 'El agua supera la cota prevista en 40 cm y entra a la sala de energía. Se corta la energía principal.', 90, 'Con energía y agua no se improvisa: se aísla, se pasa a la fuente alternativa y se pone al personal a salvo. Se informa el cambio de situación.', [
+  O('a', 'Cortar el suministro en la zona anegada, arrancar los grupos electrógenos, llevar al personal a la zona alta y reportar la situación.', 2, [2, 2, 1, 2], 'Acertado: se elimina el riesgo eléctrico y se sostiene lo esencial.'),
+  O('b', 'Enviar personal a reparar el tablero con el agua adentro.', 0, [-2, -1, -1, 0], 'Riesgo de electrocución: se expone al personal sin necesidad.'),
+  O('c', 'Esperar a que el agua baje sin tomar medidas.', 0, [-1, -2, 0, -2], 'La inacción prolonga la falla y el riesgo.')],
+  { agrega: [{ si: 'sinprot', txt: 'Como no se protegió la generación eléctrica, los grupos electrógenos también están anegados.' }] })
+]},
+{ id: 'TORMENTA', nombre: 'Tormenta severa con daños', dur: '15-20 min', intro: 'Una tormenta severa se aproxima a la base. Debe proteger al personal y los medios antes del impacto, y gestionar los daños después. Los datos son ficticios.', nodos: [
+ N('t1', 'Aviso de tormenta', 'El servicio meteorológico pasa a aviso rojo: ráfagas de 100 km/h en 2 horas. Hay 40 personas en tareas exteriores y tres aeronaves en plataforma.', 90, 'Con aviso rojo, se suspende lo exterior, se asegura lo que el viento puede mover y se refugia a las personas con tiempo.', [
+  O('a', 'Suspender las tareas exteriores, hangarear o amarrar las aeronaves, refugiar al personal e informar al escalón superior.', 2, [2, 1, 1, 2], 'Acertado: se actúa antes del impacto y se informa.'),
+  O('b', 'Terminar la tarea en curso una hora más y recién después prepararse.', 0, [-2, -1, 0, -1], 'Se expone al personal y se corre el riesgo de no llegar a tiempo.'),
+  O('c', 'Refugiar al personal pero dejar las aeronaves sin asegurar.', 1, [1, -2, 0, 0], 'Protege personas, pero se arriesgan los medios que sí podían asegurarse.')]),
+ N('t2', 'Impacto y primeros daños', 'Pasó lo peor de la tormenta. Colapsó parte del techo de un dormitorio, hay dos heridos leves y un cable de energía caído en el patio.', 120, 'Primero se controla el peligro y se atiende a los heridos. La búsqueda de personas se basa en una lista nominal, no en un rumor.', [
+  O('a', 'Acordonar la zona del cable, atender a los heridos con sanidad y pasar lista nominal para verificar a todo el personal.', 2, [2, 1, 1, 2], 'Acertado: peligro controlado, heridos atendidos y paradero verificado.'),
+  O('b', 'Enviar a todo el personal disponible a retirar escombros.', 0, [-2, 0, -1, -1], 'Se expone a mucha gente al cable y al techo inestable.'),
+  O('c', 'Organizar una búsqueda general de los desaparecidos sin pasar lista.', 1, [0, -1, -1, -1], 'Buena intención, pero sin lista se gasta tiempo en una búsqueda que quizá no hacía falta.', { set: ['perdida'] })],
+  { info: [{ txt: 'Reporte de un cabo: "faltan tres personas del dormitorio".', f: false }, { txt: 'Parte de la guardia: hay un cable caído en el patio.', f: true }] }),
+ N('t3', 'Lesión por cable energizado', 'Mientras se pierde tiempo en el patio, un soldado toca el cable caído y queda lesionado y en contacto.', 60, 'Ante un accidente eléctrico se corta la energía antes de tocar a la víctima; el rescatista no debe convertirse en otra víctima.', [
+  O('a', 'Cortar la energía del sector, rescatar con elementos aislantes y llamar a sanidad.', 2, [2, 0, 1, 1], 'Acertado: se corta el riesgo antes del rescate.'),
+  O('b', 'Tirar del soldado con las manos para separarlo del cable.', 0, [-2, 0, 0, 0], 'El rescatista puede electrocutarse.'),
+  O('c', 'Llamar al electricista y esperar sin cortar la energía.', 1, [-1, 0, 0, 0], 'Se prolonga la exposición de la víctima.')],
+  { si: 'perdida' }),
+ N('t4', 'Pista y vuelo sanitario', 'Hay ramas y escombros en la pista. Un vuelo sanitario está previsto en una hora.', 120, 'La seguridad operacional no se negocia por urgencia: se inspecciona la pista y se informa la limitación a quien opera.', [
+  O('a', 'Inspeccionar y barrer la pista, y emitir un aviso a los pilotos de limitación hasta completar la inspección.', 2, [2, 1, 1, 2], 'Acertado: se prepara el vuelo sanitario sin comprometer la seguridad.'),
+  O('b', 'Autorizar el vuelo sanitario sin inspeccionar por la urgencia.', 0, [-2, 0, 0, -1], 'Un objeto en pista puede causar un accidente y la urgencia no lo justifica.'),
+  O('c', 'Cancelar toda actividad aérea del día.', 1, [1, -2, 0, 0], 'Es seguro, pero se pierde el vuelo sanitario que sí se podía asegurar.')]),
+ N('t5', 'Alojamiento', 'Ciento veinte efectivos quedaron sin dormitorio habitable. Se espera lluvia esta noche.', 120, 'Se aloja al personal bajo control, con comida y sanidad, y se informa la necesidad de apoyo.', [
+  O('a', 'Alojar en hangares y en el salón de usos múltiples con control de lista, raciones y sanidad, e informar la necesidad de apoyo.', 2, [2, 1, 2, 2], 'Acertado: personal cubierto, controlado y con apoyo solicitado.'),
+  O('b', 'Alojarlos en el hangar sin raciones ni reportar la necesidad.', 1, [0, 0, -1, -1], 'Resuelve el techo pero deja sin cubrir comida y apoyo.'),
+  O('c', 'Mantenerlos a la intemperie hasta reparar los dormitorios.', 0, [-2, -1, 0, -1], 'Expone al personal a la lluvia sin necesidad.')]),
+ N('t6', 'Parte de daños al escalón superior', 'El escalón superior pide en 30 minutos un parte de daños. Todavía no se verificó todo.', 90, 'Se informa a tiempo con lo verificado, se marca lo pendiente y se completa luego: una información tardía vale menos que una parcial y clara.', [
+  O('a', 'Enviar un parte con lo verificado, marcando lo pendiente y cuándo se completará.', 2, [0, 1, 1, 2], 'Acertado: el mando decide con lo que hay y sabe qué falta.'),
+  O('b', 'Esperar a tener toda la información antes de enviar.', 0, [0, -1, 0, -2], 'El mando queda sin información en el momento que la necesita.'),
+  O('c', 'Enviar estimaciones sin aclarar que no están verificadas.', 1, [0, -1, 0, -1], 'Llega a tiempo, pero mezcla datos dudosos con confirmados.')])
+]},
+{ id: 'PISTA', nombre: 'Accidente aeronáutico e incendio en pista', dur: '15-20 min', intro: 'Una aeronave liviana sufre un accidente al aterrizar en la base. Usted es el Jefe de Operaciones y debe conducir la respuesta. Los datos son ficticios.', nodos: [
+ N('p1', 'Alarma', 'Una aeronave liviana se despistó al aterrizar y hay fuego en el motor. Se estima que hay dos ocupantes.', 60, 'Primero se activa la respuesta completa (bomberos, sanidad, cierre de pista) y después se afinan los datos. Los datos iniciales suelen ser inexactos.', [
+  O('a', 'Activar la alarma de accidente: bomberos y sanidad a la zona, cerrar la pista e informar a la jefatura.', 2, [2, 1, 1, 2], 'Acertado: respuesta completa e inmediata.'),
+  O('b', 'Enviar un grupo de soldados a sacar a los ocupantes sin equipo de protección.', 0, [-2, 0, -1, -1], 'Se expone a personal sin equipo al fuego y al combustible.'),
+  O('c', 'Enviar solo a los bomberos, sin sanidad ni cierre de pista.', 1, [0, -1, 0, -1], 'Falta sanidad en el lugar y la pista queda abierta a otras operaciones.')],
+  { info: [{ txt: 'La torre informa combustible derramado cerca del fuselaje.', f: true }, { txt: 'Un testigo asegura que había cuatro ocupantes.', f: false }] }),
+ N('p2', 'Tránsito aéreo', 'Hay una aeronave en final y dos en espera. La pista está cerrada por el accidente.', 60, 'Se protege al tránsito: se informa el cierre, se asignan alternativas y se coordina el combustible disponible.', [
+  O('a', 'Cerrar el aeródromo, desviar al alterno, coordinar el combustible de cada aeronave y emitir el aviso a pilotos.', 2, [2, 1, 1, 2], 'Acertado: se protege al tránsito y se informa.'),
+  O('b', 'Hacer aterrizar a la aeronave en final por una pista alternativa sin coordinar.', 0, [-2, 0, 0, -2], 'Se agrega riesgo en una zona con un accidente en curso.'),
+  O('c', 'Mantener a todas en espera sin informar el cierre ni el alterno.', 1, [-1, 0, 0, -2], 'Las aeronaves pueden quedar sin combustible sin que nadie lo sepa.')]),
+ N('p3', 'Rescate', 'El incendio está controlado en un 80 %. Un ocupante salió herido; el otro sigue atrapado en la cabina.', 60, 'El rescate lo hace personal con equipo, bajo protección de bomberos y con sanidad lista. No se agrega una víctima.', [
+  O('a', 'Extraer al atrapado con el equipo de bomberos protegido, con sanidad lista a pie de cabina.', 2, [2, 1, 1, 1], 'Acertado: rescate rápido y protegido.'),
+  O('b', 'Esperar la extinción total antes de acercarse.', 1, [-1, 0, 0, 0], 'Es seguro para los rescatistas, pero se demora la atención de la víctima.', { set: ['tardio'] }),
+  O('c', 'Permitir que personal sin equipo ingrese a ayudar.', 0, [-2, 0, -1, -1], 'Se expone a más personas al riesgo.')]),
+ N('p3b', 'La demora agrava el estado', 'Por la demora, el ocupante atrapado presenta quemaduras graves.', 60, 'Un paciente grave se evacúa a un centro adecuado y se informa. No se espera en la base.', [
+  O('a', 'Solicitar evacuación aeromédica o ambulancia al hospital de referencia e informar al escalón superior.', 2, [2, 0, 1, 2], 'Acertado: se envía a la víctima donde puede recibir atención adecuada.'),
+  O('b', 'Trasladarlo en un vehículo particular.', 0, [-2, 0, 0, -1], 'Sin atención durante el traslado se agrava el riesgo.'),
+  O('c', 'Esperar a que sanidad de la base lo estabilice sin evacuar.', 1, [-1, 0, 0, 0], 'La enfermería de la base no puede tratar quemaduras graves.')],
+  { si: 'tardio' }),
+ N('p4', 'Preservar la evidencia', 'Con las víctimas atendidas, hay presión para retirar los restos de la aeronave.', 120, 'Un accidente se investiga: se acordona, se preservan las evidencias y se avisa a quien corresponda antes de mover nada.', [
+  O('a', 'Acordonar, fotografiar, registrar testigos y avisar a la junta de investigación antes de mover los restos.', 2, [1, 1, 1, 2], 'Acertado: se preserva la evidencia para saber qué pasó.'),
+  O('b', 'Retirar los restos de inmediato para reabrir cuanto antes.', 0, [0, 1, 0, -2], 'Se destruye evidencia y se compromete la investigación.'),
+  O('c', 'Acordonar pero no avisar todavía a la junta.', 1, [0, 0, 0, -1], 'Se preserva el lugar pero se demora la intervención de quien investiga.')]),
+ N('p5', 'Familiares y prensa', 'Llegan a la puerta familiares de los ocupantes y un equipo de prensa.', 120, 'Se atiende a los familiares con humanidad y a la prensa con una sola voz: lo confirmado, nada más.', [
+  O('a', 'Designar un portavoz, ubicar a los familiares en una sala con apoyo y dar solo información confirmada.', 2, [1, 1, 1, 2], 'Acertado: una sola voz, información confirmada y trato respetuoso.'),
+  O('b', 'No dar ninguna información a nadie.', 1, [0, 0, 0, -2], 'Evita errores pero deja a los familiares sin respuesta y alimenta rumores.'),
+  O('c', 'Permitir que la prensa ingrese a la pista.', 0, [-1, -1, 0, -2], 'Se compromete la evidencia y la seguridad.')]),
+ N('p6', 'Reapertura de la pista', 'Operaciones pide reabrir la pista lo antes posible.', 90, 'La pista se reabre después de inspeccionarla y con autorización, no por presión.', [
+  O('a', 'Inspeccionar la pista (restos y combustible), obtener la autorización de la jefatura y emitir el aviso de reapertura.', 2, [2, 2, 1, 2], 'Acertado: reapertura segura y autorizada.'),
+  O('b', 'Reabrir apenas se retiren los restos visibles.', 0, [-2, 1, 0, -1], 'Pueden quedar restos o combustible no vistos.'),
+  O('c', 'Mantener la pista cerrada 48 horas sin evaluar.', 1, [1, -2, 0, 0], 'Es seguro, pero paraliza la base más de lo necesario.')])
+]},
+{ id: 'COMUNIC', nombre: 'Falla de comunicaciones y energía', dur: '15-20 min', intro: 'Un corte de energía comercial y una falla de comunicaciones afectan a la base. Debe sostener el mando y control con lo que haya. Los datos son ficticios.', nodos: [
+ N('m1', 'Se cae el enlace', 'Se corta la energía comercial y cae la telefonía y la red de datos. El grupo electrógeno arrancó.', 90, 'Cuando falla el medio principal se pasa al plan alterno sin esperar, y se registra la hora para reconstruir lo ocurrido.', [
+  O('a', 'Activar el plan de comunicaciones alterno (radio y mensajeros), reportar al escalón superior por el medio disponible y registrar la hora.', 2, [1, 2, 1, 2], 'Acertado: se mantiene el mando y se deja registro.'),
+  O('b', 'Esperar a que vuelva el enlace.', 0, [-1, -2, 0, -2], 'La base queda aislada y sin control durante un tiempo incierto.'),
+  O('c', 'Usar celulares personales para las comunicaciones operativas.', 1, [-1, 0, 0, -1], 'Resuelve el momento, pero expone información y puede no tener cobertura.')],
+  { info: [{ txt: 'Un técnico dice que el enlace vuelve en 20 minutos.', f: false }, { txt: 'El grupo electrógeno informa autonomía de 18 horas.', f: true }] }),
+ N('m2', 'Gestión de la energía', 'El grupo electrógeno tiene 18 horas de combustible y la carga conectada es muy alta.', 120, 'La energía limitada se reparte por prioridades: lo esencial primero y se planifica el reabastecimiento antes de que falte.', [
+  O('a', 'Definir prioridades de carga (operaciones, comunicaciones, sanidad, cocina), desconectar lo no esencial y planificar el reabastecimiento.', 2, [1, 2, 2, 1], 'Acertado: se extiende la autonomía y se protege lo esencial.'),
+  O('b', 'Dejar todo conectado hasta que se acabe el combustible.', 0, [-1, -2, -2, 0], 'Se agota la autonomía en horas, sin plan.'),
+  O('c', 'Apagar todo excepto la sala de operaciones.', 1, [-1, 0, 1, -1], 'Ahorra, pero deja sin energía sanidad y comunicaciones.')]),
+ N('m3', 'Control del personal', 'Sin comunicaciones internas, las secciones no tienen contacto entre sí.', 120, 'Sin medios, el mando se mantiene con procedimiento: horarios, mensajeros y autenticación.', [
+  O('a', 'Establecer rondas de mensajeros y horarios de reporte por radio, con procedimiento de autenticación.', 2, [1, 2, 1, 2], 'Acertado: se recupera el control con un procedimiento conocido.'),
+  O('b', 'Que cada sección actúe por su cuenta hasta que vuelva el enlace.', 0, [-1, -2, 0, -2], 'Se pierde la unidad de acción.'),
+  O('c', 'Concentrar a todo el personal en un solo punto.', 1, [0, -1, -1, 0], 'Facilita el control pero paraliza las tareas y concentra el riesgo.')]),
+ N('m4', 'Seguridad del perímetro', 'Sin cámaras ni alarmas del perímetro, la base queda más vulnerable.', 120, 'Si los medios técnicos fallan, la seguridad la sostienen las personas: más guardia, patrullas y puntos de control.', [
+  O('a', 'Reforzar la guardia con patrullas y puntos de control, con relevos y reportes por mensajero.', 2, [2, 1, 1, 1], 'Acertado: se reemplaza la tecnología con presencia.'),
+  O('b', 'Mantener la guardia normal.', 0, [-2, 0, 0, 0], 'La base queda con menos seguridad que antes.'),
+  O('c', 'Cerrar los accesos y retirar la guardia al interior.', 1, [0, -1, 0, 0], 'Cierra, pero sin vigilancia del perímetro.')]),
+ N('m5', 'Orden no autenticada', 'Por radio llega un mensaje que ordena evacuar la base de inmediato. No pasa la autenticación ni tiene número de orden.', 90, 'Una orden grave se autentica por un segundo medio antes de ejecutarla; no se ejecuta a ciegas ni se ignora.', [
+  O('a', 'Autenticar con la tabla y pedir confirmación por un segundo medio antes de ejecutar.', 2, [1, 1, 1, 2], 'Acertado: se verifica sin perder la capacidad de reacción.'),
+  O('b', 'Ejecutar la evacuación de inmediato.', 0, [-1, -2, -1, -1], 'Si es falsa se abandona la base por un engaño.'),
+  O('c', 'Ignorar el mensaje.', 1, [0, 0, 0, -1], 'Evita el engaño pero ignora una posible orden real.', { set: ['ignoro'] })],
+  { info: [{ txt: 'El mensaje no tiene número de orden ni código de autenticación.', f: true }] }),
+ N('m6', 'Una orden real quedó sin atender', 'Un rato después se constata que antes del mensaje dudoso había llegado una orden auténtica de reposicionamiento que no se atendió.', 90, 'Cuando hay una demora propia se la informa, se ejecuta ya y se corrige el procedimiento.', [
+  O('a', 'Informar la demora, ejecutar la orden de inmediato y ajustar el procedimiento de recepción.', 2, [0, 2, 1, 2], 'Acertado: honestidad, cumplimiento y corrección del procedimiento.'),
+  O('b', 'Ocultar la demora y ejecutar como si hubiese llegado ahora.', 0, [0, 0, 0, -2], 'Se pierde la confianza del mando.'),
+  O('c', 'Ejecutar sin informar la demora.', 1, [0, 1, 0, -1], 'Cumple pero no informa y el problema se repetirá.')],
+  { si: 'ignoro' }),
+ N('m7', 'Vuelve la energía comercial', 'Se restablece la energía comercial y empiezan a volver los enlaces.', 120, 'El retorno a la normalidad también es una fase de riesgo: se hace de forma gradual, probando y registrando.', [
+  O('a', 'Pasar la carga de forma gradual, verificar los equipos, probar los enlaces, informar el restablecimiento y registrar lecciones aprendidas.', 2, [1, 2, 1, 2], 'Acertado: se vuelve a la normalidad sin generar una nueva falla.'),
+  O('b', 'Pasar toda la carga de golpe y apagar el grupo.', 1, [-1, 0, 0, 0], 'Puede dañar equipos o provocar un nuevo corte.'),
+  O('c', 'Apagar el grupo y no probar los enlaces.', 0, [-1, -1, 0, -2], 'No se sabe si los enlaces funcionan hasta que se necesiten.')])
+]}
+];
+/* ---- Motor ---- */
+const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
+const escPorId = id => ESC.find(e => e.id === id);
+function siguiente(esc, desde, flags) { for (let i = desde + 1; i < esc.nodos.length; i++) { const s = esc.nodos[i].si; if (!s || flags[s]) return i; } return -1; }
+function primera(esc) { return siguiente(esc, -1, {}); }
+function peor(nodo) { return nodo.op.slice().sort((a, b) => a.q - b.q || (a.d[0] + a.d[1] + a.d[2] + a.d[3]) - (b.d[0] + b.d[1] + b.d[2] + b.d[3]))[0]; }
+function puntuar(dec) {
+  const ac = [0, 0, 0, 0], mn = [0, 0, 0, 0], mx = [0, 0, 0, 0];
+  dec.forEach(x => { for (let k = 0; k < 4; k++) { ac[k] += x.o.d[k]; mn[k] += Math.min.apply(null, x.n.op.map(o => o.d[k])); mx[k] += Math.max.apply(null, x.n.op.map(o => o.d[k])); } });
+  const dd = {}, v = []; DIMS.forEach((p, k) => { const r = mx[k] - mn[k]; dd[p[0]] = r > 0 ? Math.round((ac[k] - mn[k]) / r * 100) : 100; v.push(dd[p[0]]); });
+  dd.total = Math.round(v.reduce((a, b) => a + b, 0) / v.length); return dd;
+}
+const nivel = p => p >= 85 ? 'Muy bueno' : p >= 65 ? 'Bueno' : p >= 40 ? 'A mejorar' : 'Deficiente';
+const QTXT = ['Deficiente', 'Aceptable', 'Óptima'], QCOL = ['#ef4444', '#f59e0b', '#22c55e'];
+/* ---- Interfaz ---- */
+const $ = id => document.getElementById(id);
+const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt !== undefined && txt !== null) e.textContent = txt; return e; };
+const activa = () => { try { return !!(sesionActiva && sesionActiva.autenticado && !sesionActiva.invitado); } catch (_) { return false; } };
+const hab = () => { try { return activa() && !!window.ARES_TEATRO && window.ARES_TEATRO.tipo === 'EJERCICIO'; } catch (_) { return false; } };
+const esAdmin = () => { try { return /^administrador$/i.test(String(sesionActiva.rol).trim()) || !!(window.ARES_TEATRO && window.ARES_TEATRO.esSuper); } catch (_) { return false; } };
+async function api(accion, extra) {
+  const r = await (await fetch(COP_API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action: accion, email: sesionActiva.email, pin: sesionActiva.pin }, extra || {})) })).json();
+  if (r.status !== 'success' && /SESIÓN/.test(r.message || '')) { if (typeof window.cerrarSesionCOP === 'function') window.cerrarSesionCOP(); throw new Error('sesion'); }
+  return r;
+}
+const fh = ms => { try { return new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let panel = null, S = null, escala = 1, ultimo = '', misCache = [];
+function parar() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
+function cerrar() { parar(); S = null; if (panel) { panel.remove(); panel = null; } }
+function abrir() { if (panel) { cerrar(); return; } if (!hab()) return; panel = el('div', 'position:fixed;top:50px;left:50%;transform:translateX(-50%);width:min(780px,96vw);max-height:88vh;overflow:auto;z-index:9100;background:#0f172a;color:#e2e8f0;border:2px solid #38bdf8;border-radius:10px;padding:14px;font-size:14px'); panel.id = 'caso-panel'; document.body.appendChild(panel); menu(); }
+function btn(txt, fn, css) { const b = el('button', 'margin:3px;padding:7px 12px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;cursor:pointer;' + (css || ''), txt); b.type = 'button'; b.onclick = fn; return b; }
+function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'); h.appendChild(el('b', 'font-size:16px;color:#7dd3fc', titulo)); const d = el('span'); if (extra) d.appendChild(extra); d.appendChild(btn('✕', cerrar, 'padding:3px 9px')); h.appendChild(d); panel.appendChild(h); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24;margin-bottom:8px', 'ENTRENAMIENTO: situaciones ficticias. No representan hechos reales.')); }
+/* ---- Menu ---- */
+async function menu() {
+  S = null; cab('🧭 Casos de decisión');
+  panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Operaciones en la base durante una emergencia. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
+  ESC.forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
+    const mejor = misCache.filter(x => x.escenario === e.id).reduce((m, x) => Math.max(m, x.puntaje), -1); if (mejor >= 0) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejor + ' / 100'));
+    const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); });
+  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) pie.appendChild(btn('👥 Resultados del teatro', todos)); panel.appendChild(pie);
+  try { const r = await api('DC_MIS'); if (r.status === 'success') misCache = r.intentos || []; } catch (_) {}
+}
+function intro(e) {
+  cab(e.nombre); panel.appendChild(el('p', 'line-height:1.5', e.intro));
+  const l = el('ul', 'color:#cbd5e1;line-height:1.5'); ['Cada situación tiene tiempo limitado; la barra le muestra cuánto queda.', 'Elija una opción y escriba en pocas palabras por qué. La justificación queda registrada para su instructor.', 'Si el tiempo se agota se aplica la peor opción: no decidir también es una decisión.', 'Algunos datos pueden ser falsos o inexactos. Al terminar cada situación se le dice cuáles.'].forEach(t => l.appendChild(el('li', '', t))); panel.appendChild(l);
+  panel.appendChild(btn('▶ Empezar', () => iniciar(e), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', menu));
+}
+function iniciar(e) { S = { esc: e, i: primera(e), flags: {}, dec: [], inicio: Date.now(), timer: null }; nodo(); }
+/* ---- Situacion ---- */
+function nodo() {
+  const n = S.esc.nodos[S.i]; S.fase = 'sit'; S.sel = null; S.t0 = Date.now(); S.lim = Math.max(1, n.t * escala); cab(S.esc.nombre);
+  const hecho = S.dec.length, cont = el('div', 'font-size:12px;color:#94a3b8', 'Situación ' + (hecho + 1)); panel.appendChild(cont);
+  const bar = el('div', 'height:10px;background:#1e293b;border-radius:5px;margin:6px 0;overflow:hidden'), fill = el('div', 'height:100%;width:100%;background:#22c55e'); fill.id = 'caso-barra'; bar.appendChild(fill); panel.appendChild(bar);
+  const rel = el('div', 'font-weight:bold;color:#fbbf24'); rel.id = 'caso-reloj'; panel.appendChild(rel);
+  panel.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); panel.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
+  n.agrega.forEach(a => { if ((a.si && S.flags[a.si]) || (a.no && !S.flags[a.no])) panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
+  if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); panel.appendChild(bx); }
+  panel.appendChild(el('div', 'margin-top:8px;font-weight:bold', '¿Qué decide?'));
+  const caja = el('div'); caja.id = 'caso-ops'; n.op.forEach(o => { const l = el('label', 'display:block;border:1px solid #334155;border-radius:8px;padding:8px;margin:5px 0;cursor:pointer;background:#111c33'), r = el('input'); r.type = 'radio'; r.name = 'caso-op'; r.value = o.id; r.style.marginRight = '8px'; r.onchange = () => { S.sel = o.id; caja.querySelectorAll('label').forEach(x => { x.style.borderColor = '#334155'; }); l.style.borderColor = '#38bdf8'; }; l.appendChild(r); l.appendChild(document.createTextNode(o.txt)); caja.appendChild(l); }); panel.appendChild(caja);
+  const ta = el('textarea', 'width:100%;height:60px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'caso-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras por qué eligió esa opción (obligatorio)'; panel.appendChild(ta);
+  const m = el('div', 'color:#fca5a5;min-height:18px;margin:4px 0'); m.id = 'caso-msg'; panel.appendChild(m);
+  const bd = btn('✔ Decidir', () => { if (!S.sel) { m.textContent = 'Elija una opción.'; return; } if (ta.value.trim().length < 8) { m.textContent = 'Escriba la justificación (al menos unas palabras).'; return; } resolver(S.sel, ta.value.trim(), false); }, 'background:#15803d'); bd.id = 'caso-decidir'; panel.appendChild(bd);
+  panel.appendChild(btn('Abandonar', () => { parar(); menu(); }, 'float:right'));
+  parar(); const tick = () => { if (!S || S.fase !== 'sit') return; const rest = S.lim - (Date.now() - S.t0) / 1000, p = Math.max(0, rest / S.lim); fill.style.width = (p * 100) + '%'; fill.style.background = p > 0.5 ? '#22c55e' : p > 0.2 ? '#f59e0b' : '#ef4444'; rel.textContent = '⏱ ' + mmss(rest / escala) + ' restantes'; if (rest <= 0) resolver(null, '', true); };
+  tick(); S.timer = setInterval(tick, 250);
+}
+function resolver(id, just, tout) {
+  if (!S || S.fase !== 'sit') return; parar(); S.fase = 'fb'; const n = S.esc.nodos[S.i], o = tout ? peor(n) : n.op.find(x => x.id === id), seg = Math.min(3600, Math.round((Date.now() - S.t0) / 1000 / escala));
+  (o.set || []).forEach(f => { S.flags[f] = true; });
+  S.dec.push({ n: n, o: o, q: o.q, t: tout ? Math.round(n.t) : seg, to: !!tout, j: tout ? '(Sin respuesta: se agotó el tiempo)' : just });
+  cab(S.esc.nombre); const c = QCOL[o.q];
+  panel.appendChild(el('h3', 'margin:6px 0;color:#7dd3fc', n.titulo));
+  if (tout) panel.appendChild(el('div', 'background:#7f1d1d;padding:6px 10px;border-radius:6px;margin-bottom:6px', '⏱ Se agotó el tiempo. Se aplicó la opción de omisión (la peor).'));
+  const r = el('div', 'border:2px solid ' + c + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'caso-resultado'; r.appendChild(el('div', 'font-weight:bold;color:' + c, 'Decisión ' + QTXT[o.q].toLowerCase())); r.appendChild(el('div', 'margin:4px 0', (tout ? 'Aplicada: ' : 'Usted eligió: ') + o.txt)); r.appendChild(el('div', '', o.fb)); panel.appendChild(r);
+  if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
+  panel.appendChild(el('div', 'margin:6px 0;color:#cbd5e1;font-style:italic', 'Criterio: ' + n.crit));
+  if (n.info.length) { const bx = el('div', 'margin:6px 0'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Sobre los informes recibidos:')); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); panel.appendChild(bx); }
+  const sg = siguiente(S.esc, S.i, S.flags), b = btn(sg < 0 ? 'Ver resultado final ▶' : 'Siguiente situación ▶', () => { if (sg < 0) final(); else { S.i = sg; nodo(); } }, 'background:#0369a1'); b.id = 'caso-sig'; panel.appendChild(b);
+}
+/* ---- Resultado ---- */
+function barra(nombre, v) { const f = el('div', 'margin:4px 0'); f.appendChild(el('div', 'font-size:12px;color:#cbd5e1', nombre + ': ' + v + ' / 100')); const b = el('div', 'height:10px;background:#1e293b;border-radius:5px;overflow:hidden'); b.appendChild(el('div', 'height:100%;width:' + v + '%;background:' + (v >= 65 ? '#22c55e' : v >= 40 ? '#f59e0b' : '#ef4444'))); f.appendChild(b); return f; }
+async function final() {
+  const p = puntuar(S.dec), ant = misCache.find(x => x.escenario === S.esc.id), dur = Math.round((Date.now() - S.inicio) / 1000 / escala), est = { esc: S.esc, p: p, dec: S.dec.slice(), dur: dur, inicio: S.inicio };
+  cab('Resultado: ' + S.esc.nombre); parar();
+  const g = el('div', 'text-align:center;margin:6px 0'); const nb = el('div', 'font-size:40px;font-weight:bold;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'caso-total'; g.appendChild(nb); g.appendChild(el('div', '', nivel(p.total) + ' · de 100')); if (ant) g.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Intento anterior: ' + ant.puntaje + (p.total > ant.puntaje ? ' (mejoró)' : p.total < ant.puntaje ? ' (bajó)' : ' (igual)'))); panel.appendChild(g);
+  DIMS.forEach(d => panel.appendChild(barra(d[1], p[d[0]])));
+  const lista = el('div', 'margin-top:10px'); lista.appendChild(el('b', '', 'Sus decisiones'));
+  est.dec.forEach((x, k) => { const f = el('div', 'border-left:4px solid ' + QCOL[x.q] + ';padding:4px 8px;margin:6px 0;background:#111c33'); f.appendChild(el('div', 'font-weight:bold', (k + 1) + '. ' + x.n.titulo + ' · ' + QTXT[x.q] + (x.to ? ' · tiempo agotado' : ' · ' + x.t + ' s'))); f.appendChild(el('div', 'font-size:13px', x.o.txt)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Su justificación: ' + x.j)); lista.appendChild(f); }); panel.appendChild(lista);
+  const ms = el('div', 'font-size:12px;color:#94a3b8;margin:6px 0', 'Guardando el intento…'); ms.id = 'caso-guardado'; panel.appendChild(ms);
+  const bs = el('div'); bs.appendChild(btn('↻ Repetir el caso', () => iniciar(S ? S.esc : est.esc), 'background:#0369a1')).id = 'caso-repetir'; bs.appendChild(btn('📄 Informe PDF', () => pdf(est))).id = 'caso-pdf'; bs.appendChild(btn('☰ Menú', menu)); panel.appendChild(bs);
+  const eid = est.esc.id; try { const r = await api('DC_GUARDAR', { escenario: eid, inicio: est.inicio, duracion: dur, puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com, decisiones: est.dec.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }); ms.textContent = r.status === 'success' ? '✔ Intento guardado: su instructor podrá ver sus justificaciones.' : 'No se pudo guardar: ' + (r.message || ''); if (r.status === 'success') misCache.unshift({ escenario: eid, puntaje: p.total }); } catch (_) { ms.textContent = 'No se pudo guardar el intento (sin conexión).'; }
+}
+const latin = s => String(s === null || s === undefined ? '' : s).replace(/[–—−]/g, '-').replace(/…/g, '...').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[✔✘⏱]/g, '').replace(/[^\u0000-ÿ]/g, '?');
+function pdf(e) {
+  if (!(window.jspdf && window.jspdf.jsPDF)) return alert('No se cargó el generador de PDF. Revise la conexión y recargue.');
+  const doc = new window.jspdf.jsPDF(), tn = (window.ARES_TEATRO && window.ARES_TEATRO.nombre) || 'Teatro'; let y = 16;
+  doc.setFontSize(15); doc.text(latin('Casos de decision: informe del intento'), 14, y); y += 7; doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+  doc.text(latin('Teatro: ' + tn + '  |  Caso: ' + e.esc.nombre + '  |  Oficial: ' + (sesionActiva.nombre || sesionActiva.email) + '  |  Fecha: ' + fh(e.inicio) + '  |  Duracion: ' + mmss(e.dur)), 14, y, { maxWidth: 182 }); y += 9;
+  doc.text(latin('ENTRENAMIENTO: situaciones ficticias. El puntaje lo calcula la aplicacion y es orientativo.'), 14, y); y += 7; doc.setTextColor(0); doc.setFontSize(12); doc.text(latin('Puntaje: ' + e.p.total + ' / 100 (' + nivel(e.p.total) + ')'), 14, y); y += 5;
+  doc.autoTable({ startY: y, head: [['Dimension', 'Puntaje']], body: DIMS.map(d => [latin(d[1]), e.p[d[0]] + ' / 100']), styles: { fontSize: 9 }, headStyles: { fillColor: [41, 128, 185] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6;
+  doc.autoTable({ startY: y, head: [['#', 'Situacion', 'Calidad', 'Tiempo', 'Decision', 'Justificacion']].map(h => h.map(latin)), body: e.dec.map((x, k) => [k + 1, x.n.titulo, QTXT[x.q], x.to ? 'agotado' : x.t + ' s', x.o.txt, x.j]).map(f => f.map(latin)), styles: { fontSize: 7.5, cellPadding: 1.5 }, headStyles: { fillColor: [41, 128, 185] }, columnStyles: { 4: { cellWidth: 55 }, 5: { cellWidth: 45 } }, margin: { left: 14, right: 14 } });
+  doc.save('Caso_decision_' + e.esc.id + '_' + new Date().toISOString().slice(0, 10) + '.pdf');
+}
+/* ---- Historial y resultados ---- */
+const nomEsc = id => { const e = escPorId(id); return e ? e.nombre : id; };
+function tabla(lista, conNombre) {
+  const t = el('table', 'width:100%;border-collapse:collapse;font-size:12px'), h = el('tr'); (conNombre ? ['Fecha', 'Oficial', 'Caso', 'Puntaje', 'Seg', 'Mis', 'Rec', 'Com', ''] : ['Fecha', 'Caso', 'Puntaje', 'Seg', 'Mis', 'Rec', 'Com', '']).forEach(x => h.appendChild(el('th', 'text-align:left;border-bottom:1px solid #475569;padding:3px', x))); t.appendChild(h);
+  lista.forEach(x => { const r = el('tr'); const cel = v => r.appendChild(el('td', 'padding:3px;border-bottom:1px solid #1e293b', v)); cel(fh(x.inicio)); if (conNombre) cel(x.nombre || x.email); cel(nomEsc(x.escenario)); cel(String(x.puntaje)); cel(String(x.seg)); cel(String(x.mis)); cel(String(x.rec)); cel(String(x.com));
+    const td = el('td', 'padding:3px;border-bottom:1px solid #1e293b'), vb = btn('Ver', () => { const nx = r.nextSibling; if (nx && nx.className === 'caso-det') { nx.remove(); return; } const dr = el('tr'); dr.className = 'caso-det'; const dc = el('td', 'padding:6px;background:#111c33'); dc.colSpan = conNombre ? 9 : 8; x.decisiones.forEach((d, k) => { const nd = (escPorId(x.escenario) || { nodos: [] }).nodos.find(q => q.id === d.n), op = nd && nd.op.find(q => q.id === d.o); dc.appendChild(el('div', 'margin:3px 0;border-left:3px solid ' + QCOL[d.q] + ';padding-left:6px', (k + 1) + '. ' + (nd ? nd.titulo : d.n) + ' · ' + QTXT[d.q] + (d.to ? ' · tiempo agotado' : ' · ' + d.t + ' s') + (op ? ' — ' + op.txt : ''))); dc.appendChild(el('div', 'color:#94a3b8;margin:0 0 4px 10px', 'Justificación: ' + d.j)); }); dr.appendChild(dc); r.after(dr); }, 'padding:1px 7px;font-size:11px'); td.appendChild(vb); r.appendChild(td); t.appendChild(r); });
+  return t;
+}
+function misIntentos() { cab('📋 Mis intentos'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', menu)); api('DC_MIS').then(r => { b.textContent = ''; if (r.status !== 'success' || !(r.intentos || []).length) { b.textContent = 'Todavía no hizo ningún intento.'; return; } misCache = r.intentos; b.appendChild(tabla(r.intentos, false)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
+function todos() { cab('👥 Resultados del teatro'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', menu)); api('DC_TODOS').then(r => { b.textContent = ''; if (r.status !== 'success') { b.textContent = r.message || 'Error'; return; } if (!r.intentos.length) { b.textContent = 'Todavía no hay intentos registrados.'; return; } b.appendChild(tabla(r.intentos, true)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
+/* ---- Boton y ciclo ---- */
+function boton() {
+  if (!hab()) { const x = $('btn-caso'); if (x) x.remove(); return; }
+  if ($('btn-caso')) return;
+  const ref = $('btn-meteo') || $('btn-medios') || $('btn-mensajes') || document.querySelector('#top-banner .btn-pdf'); if (!ref || !ref.parentNode) return;
+  const b = el('button', 'margin-right:6px', '🧭 Casos'); b.id = 'btn-caso'; b.className = 'btn-pdf solo-autenticado'; b.type = 'button'; b.title = 'Casos de decisión: entrenamiento individual'; b.onclick = abrir; ref.parentNode.insertBefore(b, ref);
+}
+setInterval(() => { try { const k = hab() ? sesionActiva.email + '|' + ((window.ARES_TEATRO && window.ARES_TEATRO.id) || '') : ''; if (k !== ultimo) { ultimo = k; misCache = []; cerrar(); } boton(); } catch (_) {} }, 1500);
+window.aresCaso = { abrir: abrir, cerrar: cerrar, escenarios: () => ESC, puntuar: puntuar, siguiente: siguiente, peor: peor, escala: f => { escala = Number(f) > 0 ? Number(f) : 1; }, estado: () => ({ abierto: !!panel, fase: S && S.fase, flags: S && S.flags, n: S && S.dec.length }) };
+})();
+</script>
+<!-- ===== FIN BLOQUE CASOS ===== -->
 
 <!-- ===== INICIO BLOQUE JEFE DE TEATRO: pegar antes de </body>; el ensamblador lo ubica solo ===== -->
 <script>
