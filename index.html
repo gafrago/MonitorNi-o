@@ -9695,6 +9695,121 @@ ESC.push(
 ]}
 );
 const AUDS = [['BASE', 'Operaciones en la base durante una emergencia'], ['MANDO', 'Mando y planeamiento']];
+/* ---- Jefe de unidad en terreno (ficticios) ---- */
+ESC.push(
+{ id: 'DESPLIEGUE', aud: 'TERRENO', nombre: 'Despliegue de la unidad en zona inundada', dur: '15-20 min', intro: 'Usted es jefe de una unidad de 40 efectivos con 6 vehículos. Debe desplegarse en una localidad inundada y establecerse para trabajar durante varios días. Los datos son ficticios.', nodos: [
+ N('d1', 'Reconocimiento', 'Llega con la unidad al borde de la zona inundada. Hay un camino de acceso que luce transitable, pero no se conoce su estado.', 90, 'Antes de internar vehículos y personal se reconoce con un elemento liviano; no se arriesga a toda la unidad por apuro.', [
+  O('a', 'Enviar un elemento de reconocimiento liviano, mantener la unidad detenida en lugar seguro y reportar la posición.', 2, [2, 1, 1, 2], 'Acertado: se conoce el camino sin arriesgar a la unidad.'),
+  O('b', 'Avanzar con toda la unidad por el camino para ganar tiempo.', 0, [-2, 0, -1, -1], 'Si el camino cede, quedan varados los vehículos y el personal.'),
+  O('c', 'Esperar órdenes en el lugar sin reconocer.', 1, [0, -1, 0, -1], 'Es seguro pero se pierde tiempo sin necesidad.')]),
+ N('d2', 'Elección del lugar', 'El reconocimiento encuentra dos lugares posibles: una escuela en terreno alto, a 3 km de la zona de trabajo, y un galpón más cercano, pero en una cota baja.', 120, 'El lugar de la unidad se elige por seguridad primero (cota, accesos, salida) y cercanía después.', [
+  O('a', 'Instalarse en la escuela en terreno alto y organizar el traslado diario al área de trabajo.', 2, [2, 1, 1, 1], 'Acertado: el campamento no queda expuesto a una nueva crecida.'),
+  O('b', 'Instalarse en el galpón por estar cerca del trabajo.', 0, [-2, 1, 0, 0], 'Si el agua sube el campamento queda atrapado.', { set: ['bajo'] }),
+  O('c', 'Dividir la unidad entre los dos lugares.', 1, [-1, 0, -1, -1], 'Divide el mando y los medios sin necesidad.')]),
+ N('d3', 'El agua sube de noche', 'Durante la noche el agua sube 40 cm en el galpón. Hay equipo y personal durmiendo.', 60, 'Cuando la situación empeora, se evacúa primero a las personas, después el equipo, y se informa.', [
+  O('a', 'Despertar a todos, trasladar primero al personal y después el equipo, y reportar el cambio de situación.', 2, [2, 1, 1, 2], 'Acertado: las personas primero y con control.'),
+  O('b', 'Salvar primero el equipo y luego despertar al personal.', 0, [-2, 0, 0, 0], 'Se pone en riesgo a las personas por el material.'),
+  O('c', 'Esperar a ver si el agua deja de subir.', 1, [-1, 0, 0, -1], 'Pierde minutos valiosos.')],
+  { si: 'bajo' }),
+ N('d4', 'Puesto de comando y enlaces', 'La unidad se instaló. Hay cobertura celular inestable. Debe tener un puesto de comando y mantener el enlace con el escalón superior.', 120, 'Se establece un puesto de comando con medio principal y alternativo, y horarios fijos de reporte.', [
+  O('a', 'Montar el puesto de comando, usar la radio como medio principal y el celular como alternativo, con horarios de reporte.', 2, [1, 2, 1, 2], 'Acertado: enlace confiable y con respaldo.'),
+  O('b', 'Usar solo el celular, que anda "casi siempre".', 0, [-1, -1, 0, -2], 'Si cae la cobertura queda aislado.'),
+  O('c', 'Usar solo la radio sin medio alternativo.', 1, [0, 0, 0, -1], 'Mejor, pero no hay respaldo si falla.')]),
+ N('d5', 'Pedido de un vecino', 'Un vecino pide con insistencia que se utilice un vehículo de la unidad para sacar su ganado, lo que lo apartaría de la misión por medio día.', 90, 'La misión primero, pero con trato humano: se explica, se deriva a quien corresponda y se registra el pedido.', [
+  O('a', 'Explicar que no es posible por la misión, derivar el pedido a la autoridad local y registrarlo.', 2, [0, 2, 1, 2], 'Acertado: se cuida la misión y la relación con la comunidad.'),
+  O('b', 'Ceder el vehículo para evitar un conflicto.', 0, [0, -2, -1, -1], 'Se desvía un medio de la misión sin autorización.'),
+  O('c', 'Negarse sin dar explicaciones.', 1, [0, 1, 0, -2], 'Cumple la misión pero daña la relación con la comunidad.')]),
+ N('d6', 'Relevo de la guardia', 'Terminó el primer día. El personal está agotado y hay que mantener la guardia del campamento.', 90, 'La guardia se organiza por turnos que permitan descansar; el jefe también se organiza para descansar.', [
+  O('a', 'Armar turnos de guardia cortos y rotativos, asegurar la comida y el descanso del resto, y definir su propio relevo.', 2, [2, 1, 1, 1], 'Acertado: se sostiene la unidad en los días siguientes.'),
+  O('b', 'Que la guardia sea de los mismos hasta la mañana.', 0, [-2, 0, 0, 0], 'El cansancio es un riesgo en una guardia.'),
+  O('c', 'Reducir la guardia al mínimo para que todos descansen.', 1, [-1, 0, 0, 0], 'Descansan, pero el campamento queda desprotegido.')])
+]},
+{ id: 'EVACUA', aud: 'TERRENO', nombre: 'Conducción de una evacuación con la comunidad', dur: '15-20 min', intro: 'Su unidad debe evacuar un barrio de 300 personas por una crecida. Hay niños, adultos mayores y animales. Los datos son ficticios.', nodos: [
+ N('e1', 'Organización inicial', 'Llega al barrio. Hay gente en la calle, nerviosa. Las lanchas llegan en 40 minutos.', 90, 'Se toma el control con instrucciones claras, un punto de reunión y un censo; el desorden crece cuando nadie conduce.', [
+  O('a', 'Establecer un punto de reunión, dar instrucciones por megáfono y comenzar el censo con apoyo de referentes del barrio.', 2, [2, 1, 1, 2], 'Acertado: se ordena a la gente y se sabe a quién evacuar.'),
+  O('b', 'Empezar a subir personas a los vehículos en el orden en que llegan.', 0, [-1, 0, -1, -1], 'Sin orden ni censo se pierde el control y se pueden dejar personas.'),
+  O('c', 'Esperar a las lanchas antes de organizar.', 1, [-1, 0, 0, -1], 'Se pierden 40 minutos de preparación.')],
+  { info: [{ txt: 'Un vecino dice que en la casa del fondo hay una persona postrada.', f: true }, { txt: 'Otro dice que el barrio "ya fue evacuado casi todo".', f: false }] }),
+ N('e2', 'Orden de evacuación', 'Hay lugar limitado en las primeras lanchas.', 90, 'Se evacúa primero a quienes tienen más riesgo y menos capacidad de moverse por su cuenta.', [
+  O('a', 'Priorizar personas postradas, adultos mayores, niños y embarazadas; luego el resto.', 2, [2, 1, 1, 1], 'Acertado: criterio de riesgo y vulnerabilidad.'),
+  O('b', 'Evacuar primero a quien llegue antes a la costa.', 0, [-2, 0, 0, -1], 'Los más vulnerables quedan para el final.'),
+  O('c', 'Evacuar por familias completas sin tener en cuenta quién es más vulnerable.', 1, [0, 0, 0, 0], 'Es humano pero ignora quién corre más riesgo.')]),
+ N('e3', 'Persona que no quiere irse', 'Un hombre se niega a abandonar su casa y su ganado. El agua ya está en la calle.', 90, 'Se persuade con respeto, se informa el riesgo y se pide ayuda de un referente; no se usa la fuerza, y si no acepta se deja registro y se informa.', [
+  O('a', 'Explicarle el riesgo con respeto, buscar a un referente de confianza, registrar su decisión e informar a la autoridad.', 2, [1, 1, 1, 2], 'Acertado: se hace todo lo posible sin usar la fuerza.'),
+  O('b', 'Sacarlo por la fuerza.', 0, [-1, 0, 0, -2], 'Puede agravar el conflicto y lesionar a alguien.', { set: ['fuerza'] }),
+  O('c', 'Dejarlo y seguir sin registrar nada.', 1, [-1, 0, 0, -1], 'Evita el conflicto, pero queda sin registro y sin informar.')]),
+ N('e4', 'Reclamo de la comunidad', 'Un grupo de vecinos reclama por la forma en que el jefe trató al hombre.', 90, 'Ante un reclamo se escucha, se explica y se informa a la autoridad; no se niega ni se discute en medio del operativo.', [
+  O('a', 'Escuchar al grupo, explicar lo ocurrido, designar un interlocutor y reportar el hecho al escalón superior.', 2, [1, 1, 0, 2], 'Acertado: se reduce la tensión y se informa.'),
+  O('b', 'Ignorar el reclamo y seguir.', 0, [0, 0, 0, -2], 'La tensión aumenta y puede escalar.'),
+  O('c', 'Discutir con el grupo hasta aclarar los hechos.', 1, [-1, -1, 0, -1], 'Se pierde tiempo y se tensa más la situación.')],
+  { si: 'fuerza' }),
+ N('e5', 'Animales', 'Los vecinos piden llevar sus animales en las lanchas, lo que ocuparía lugar de personas.', 90, 'Las personas primero; para los animales se coordina con quien corresponda, sin descartar el pedido humano.', [
+  O('a', 'Priorizar personas, pedir a la autoridad local un apoyo aparte para los animales e informar a los vecinos cuándo y cómo.', 2, [1, 1, 1, 2], 'Acertado: las personas primero y una respuesta para los animales.'),
+  O('b', 'Aceptar los animales en las lanchas.', 0, [-2, -1, -1, 0], 'Se desplaza a personas y se sobrecarga las lanchas.'),
+  O('c', 'Rechazar el pedido sin ofrecer una alternativa.', 1, [0, 1, 0, -2], 'Cumple la prioridad pero se pierde la confianza.')]),
+ N('e6', 'Cierre y control', 'La evacuación termina. Debe confirmar que no queda nadie.', 90, 'Se cierra con verificación: recorrido final, cotejo del censo y parte con novedades.', [
+  O('a', 'Hacer un recorrido final, cotejar el censo con las personas evacuadas y reportar con las novedades.', 2, [2, 1, 1, 2], 'Acertado: se sabe quién salió y quién falta.'),
+  O('b', 'Dar por terminada la evacuación al subir la última lancha.', 0, [-2, 0, 0, -1], 'Pueden quedar personas sin saberlo.'),
+  O('c', 'Informar un número estimado de evacuados sin cotejar.', 1, [-1, 0, 0, -1], 'Informa, pero con un dato no verificado.')])
+]},
+{ id: 'BAJAS', aud: 'TERRENO', nombre: 'Accidente y heridos en terreno', dur: '15-20 min', intro: 'Durante una tarea de apoyo, su unidad sufre un accidente con heridos lejos de la base. Debe actuar con lo que tiene. Los datos son ficticios.', nodos: [
+ N('b1', 'Accidente', 'Un camión de su unidad vuelca en un camino anegado. Hay tres heridos y el resto del personal está en shock.', 60, 'Primero seguridad de la escena y del resto, después atención de heridos, y reporte rápido.', [
+  O('a', 'Asegurar la escena, ordenar a un sanitario evaluar a los heridos y reportar el accidente al escalón superior.', 2, [2, 1, 1, 2], 'Acertado: se evita un segundo accidente y se pide ayuda temprano.'),
+  O('b', 'Que todos corran a sacar a los heridos del camión.', 0, [-2, 0, 0, -1], 'Sin control puede lesionarse más gente y mover mal a los heridos.'),
+  O('c', 'Atender a los heridos y reportar más tarde.', 1, [0, 0, 0, -2], 'Se pierde tiempo de apoyo.')],
+  { info: [{ txt: 'Un soldado dice que hay "un cuarto herido" bajo el camión.', f: false }, { txt: 'El sanitario indica que uno de los heridos tiene una herida grave en la pierna.', f: true }] }),
+ N('b2', 'Conteo del personal', 'No está seguro de cuántas personas viajaban en el camión.', 60, 'Se cuenta con la lista nominal de la unidad y no con la memoria de cada uno.', [
+  O('a', 'Pasar lista nominal del personal embarcado y verificar uno por uno.', 2, [2, 0, 0, 1], 'Acertado: se descarta que falte alguien.'),
+  O('b', 'Basarse en lo que dicen los soldados.', 0, [-2, 0, 0, -1], 'Puede quedar alguien bajo el camión sin ser buscado.'),
+  O('c', 'Buscar a ciegas debajo del camión con todo el personal.', 1, [-1, 0, 0, -1], 'Ocupa a todos y puede desestabilizar el vehículo.')]),
+ N('b3', 'Primeros auxilios', 'Uno de los heridos sangra mucho por una pierna.', 60, 'Primero se controla la hemorragia; después se inmoviliza y se evacúa. Se prioriza lo que mata más rápido.', [
+  O('a', 'Controlar la hemorragia con un torniquete u hoja de presión, inmovilizar y registrar la hora.', 2, [2, 0, 1, 1], 'Acertado: la hemorragia es lo más urgente.'),
+  O('b', 'Trasladarlo de inmediato en un vehículo sin detener la hemorragia.', 0, [-2, 0, 0, 0], 'Puede morir durante el traslado.', { set: ['grave'] }),
+  O('c', 'Esperar la llegada de la ambulancia sin hacer nada.', 1, [-1, 0, 0, 0], 'Se desperdicia tiempo valioso.')]),
+ N('b4', 'Evacuación sanitaria', 'El hospital más cercano está a 90 minutos por un camino difícil. El helicóptero puede llegar en 40 minutos si lo solicita.', 90, 'Un herido grave se evacúa por el medio más rápido y adecuado; se pide con datos precisos (ubicación, cantidad, estado).', [
+  O('a', 'Solicitar la evacuación aeromédica con ubicación, cantidad de heridos y estado, y preparar una zona de aterrizaje segura.', 2, [2, 0, 1, 2], 'Acertado: llegada más rápida y adecuada.'),
+  O('b', 'Trasladarlos por tierra para no depender de nadie.', 1, [-1, 0, 0, 0], 'Es más lento y el camino es difícil.'),
+  O('c', 'Esperar a que mejore el estado antes de pedir evacuación.', 0, [-2, 0, 0, -2], 'Se pierde tiempo que el herido no tiene.')]),
+ N('b5', 'Estado de un herido', 'Mientras esperan, el herido grave empeora. El sanitario dice que necesita decisiones.', 60, 'El jefe respalda al sanitario, mantiene la calma y registra lo que se hace; no se improvisa ni se culpa.', [
+  O('a', 'Respaldar al sanitario, mantener al herido abrigado y monitoreado, registrar cada intervención y mantener el enlace con la aeronave.', 2, [2, 0, 1, 2], 'Acertado: atención ordenada y registrada.'),
+  O('b', 'Pedir a un soldado que aplique un tratamiento que leyó en una aplicación.', 0, [-2, 0, 0, 0], 'Es improvisar sobre una vida.'),
+  O('c', 'Dejar todo en manos del sanitario sin acompañar.', 1, [0, 0, 0, -1], 'Se pierde apoyo y coordinación.')],
+  { si: 'grave' }),
+ N('b6', 'Informe y personal', 'Los heridos fueron evacuados. El personal está afectado. Debe informar y decidir si continúa la tarea.', 120, 'Se informa con datos exactos, se cuida al personal y se decide la continuidad con el escalón superior.', [
+  O('a', 'Informar el accidente con datos exactos, dar un descanso al personal, apoyo psicológico y consultar si continúa la tarea.', 2, [2, 1, 1, 2], 'Acertado: se cuida a las personas y se decide con el mando.'),
+  O('b', 'Continuar la tarea de inmediato como si nada hubiera pasado.', 0, [-2, 1, 0, -1], 'El personal afectado comete más errores.'),
+  O('c', 'Suspender la tarea sin informar por qué.', 1, [0, -1, 0, -2], 'Protege al personal pero deja al mando sin información.')])
+]},
+{ id: 'INICIAT', aud: 'TERRENO', nombre: 'Sin enlace: iniciativa dentro de la intención del comandante', dur: '15-20 min', intro: 'Su unidad opera aislada, sin comunicación con el escalón superior, y la situación cambia. Debe decidir con iniciativa, dentro de la intención del comandante. Los datos son ficticios.', nodos: [
+ N('i1', 'Intención del comandante', 'Su orden es: "Mantener abierta la ruta de evacuación hasta las 18:00". Se pierde el enlace a las 15:00.', 90, 'Sin enlace se actúa con la intención del comandante: se piensa qué quiere lograr y no solo lo que dijo literalmente.', [
+  O('a', 'Recordar el propósito (que la gente pueda salir), definir qué haría el comandante y registrar lo que decide.', 2, [1, 2, 1, 1], 'Acertado: la decisión sigue el propósito de la orden.'),
+  O('b', 'Quedarse quieto hasta recuperar el enlace.', 0, [0, -2, 0, -1], 'Sin iniciativa se pierde el propósito de la orden.'),
+  O('c', 'Hacer lo que le parezca mejor, sin pensar en la orden.', 1, [0, -1, 0, -1], 'Puede ser bueno, pero sin relación con el propósito del comandante.')]),
+ N('i2', 'Ruta amenazada', 'A las 16:30 el agua empieza a cubrir un tramo de la ruta. Todavía hay familias por salir.', 90, 'Se adapta el plan para cumplir el propósito: se busca una alternativa antes de que se cierre.', [
+  O('a', 'Reconocer una ruta alterna, acelerar la salida de las familias y dejar personal para señalizar el tramo peligroso.', 2, [2, 2, 1, 1], 'Acertado: se cumple el propósito con una alternativa.'),
+  O('b', 'Mantener el plan original aunque la ruta se cierre.', 0, [-1, -2, 0, 0], 'Se ejecuta el texto de la orden aunque ya no sirva.'),
+  O('c', 'Cerrar la ruta y suspender la evacuación por seguridad.', 1, [1, -2, 0, 0], 'Es seguro, pero deja familias sin salir.')],
+  { info: [{ txt: 'Un conductor asegura que la ruta alterna "está perfecta".', f: false }, { txt: 'El reconocimiento de su propio personal confirma que la ruta alterna es transitable con cuidado.', f: true }] }),
+ N('i3', 'Decisión con riesgo', 'Para salvar a 12 personas, debería cruzar un tramo anegado con un vehículo pesado, con riesgo de que se quede.', 90, 'Un riesgo se acepta si el beneficio lo justifica y se reduce con medidas: se prueba antes, se asegura el vehículo y se prevé un respaldo.', [
+  O('a', 'Probar la profundidad con personal a pie asegurado, cruzar con un guía y dejar un vehículo de respaldo.', 2, [2, 1, 1, 1], 'Acertado: riesgo reducido y respaldado.'),
+  O('b', 'Cruzar directamente a toda velocidad.', 0, [-2, 1, 0, 0], 'Si falla se pierde el vehículo y se arriesga a todos.', { set: ['varado'] }),
+  O('c', 'No cruzar y esperar a que baje el agua.', 1, [0, -2, 0, 0], 'No se arriesga a nadie, pero se pierde la oportunidad de salvar a las 12 personas.')]),
+ N('i4', 'Vehículo varado', 'El vehículo quedó varado en el medio del tramo. El agua sube lentamente.', 60, 'Cuando una decisión falla, se actúa para limitar el daño, se asume la responsabilidad y se informa apenas hay enlace.', [
+  O('a', 'Evacuar primero a las personas, asegurar el vehículo con una cuerda, asumir lo ocurrido y registrarlo para informar.', 2, [2, 1, 1, 1], 'Acertado: se limita el daño y se asume la responsabilidad.'),
+  O('b', 'Intentar sacar el vehículo con todo el personal metido en el agua.', 0, [-2, 0, -1, 0], 'Se expone a muchas personas a un riesgo mayor.'),
+  O('c', 'Abandonar el vehículo y no informar.', 1, [0, -1, -1, -2], 'Se pierde un medio y se oculta una pérdida.')],
+  { si: 'varado' }),
+ N('i5', 'Enlace de radio', 'Se recupera un enlace débil e inestable, por unos pocos segundos.', 60, 'Cuando hay un enlace breve se transmite lo esencial en pocas palabras: quién, dónde, qué pasó y qué necesita.', [
+  O('a', 'Transmitir un mensaje corto y claro con ubicación, situación, decisión tomada y necesidades, y pedir acuse de recibo.', 2, [1, 1, 1, 2], 'Acertado: se aprovecha cada segundo de enlace.'),
+  O('b', 'Contar todo lo ocurrido con detalles hasta que se corte.', 0, [0, -1, 0, -2], 'El mensaje queda cortado y el mando no sabe lo esencial.'),
+  O('c', 'Esperar a tener un enlace mejor para informar.', 1, [0, -1, 0, -2], 'Se pierde la oportunidad de informar.')]),
+ N('i6', 'Nueva orden', 'El escalón superior responde con una orden distinta a lo que usted hizo. Su decisión fue razonable, pero no era lo que quería el comandante.', 90, 'Se cumple la orden nueva, se explica por qué se decidió así, y se ayuda a mejorar la comunicación para el futuro.', [
+  O('a', 'Cumplir la nueva orden, explicar de manera breve su razonamiento y proponer cómo mejorar la comunicación.', 2, [1, 2, 1, 2], 'Acertado: obediencia con transparencia.'),
+  O('b', 'Defender su decisión y no cumplir la orden nueva.', 0, [0, -2, 0, -2], 'Se desobedece una orden legítima.'),
+  O('c', 'Cumplir la orden sin dar explicaciones.', 1, [0, 1, 0, -1], 'Cumple, pero el comandante no entiende por qué usted actuó así.')])
+]}
+);
+AUDS.push(['TERRENO', 'Jefe de unidad en terreno']);
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
