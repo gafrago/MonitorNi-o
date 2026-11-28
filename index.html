@@ -9579,6 +9579,122 @@ const ESC = [
   O('c', 'Apagar el grupo y no probar los enlaces.', 0, [-1, -1, 0, -2], 'No se sabe si los enlaces funcionan hasta que se necesiten.')])
 ]}
 ];
+/* ---- Mando y planeamiento (ficticios) ---- */
+ESC.forEach(e => { e.aud = e.aud || 'BASE'; });
+ESC.push(
+{ id: 'APRECIA', aud: 'MANDO', nombre: 'Planeamiento: del análisis de la misión a la orden', dur: '15-20 min', intro: 'Usted es Jefe de Operaciones y recibe del Comando la misión de apoyar a la provincia con evacuación y transporte ante una crecida regional. Debe planear, decidir y conducir. Los datos son ficticios.', nodos: [
+ N('a1', 'Recepción de la misión', 'El Comando ordena apoyar a la provincia con evacuación y transporte por la crecida. Dispone de 6 horas para presentar su plan. Hay puntos de la orden que no están claros (zonas y prioridades).', 120, 'La misión se analiza antes de actuar: tareas explícitas e implícitas, restricciones y dudas que se deben aclarar con el escalón superior.', [
+  O('a', 'Analizar la misión (tareas explícitas e implícitas, restricciones, medios) y pedir aclaración de lo ambiguo al Comando.', 2, [1, 2, 1, 2], 'Acertado: se empieza con claridad y se resuelven las dudas a tiempo.'),
+  O('b', 'Empezar a asignar medios ya, sin analizar la misión.', 0, [-1, -1, -2, -1], 'Se asignan recursos sin saber qué se pide en realidad.'),
+  O('c', 'Esperar la orden de operaciones completa antes de moverse.', 1, [0, -1, 0, -1], 'Se pierde tiempo que el plazo de 6 horas no permite.')]),
+ N('a2', 'Cursos de acción', 'Con la misión clara debe definir cómo cumplirla.', 120, 'Se desarrollan varios cursos de acción viables y se comparan con criterios definidos; no se adopta el primero que aparece.', [
+  O('a', 'Desarrollar dos o tres cursos de acción viables y compararlos con criterios definidos (tiempo, riesgo, reserva).', 2, [1, 2, 2, 1], 'Acertado: la decisión se apoya en una comparación explícita.'),
+  O('b', 'Quedarse con el primer curso de acción que parece bueno.', 1, [0, 0, -1, 0], 'Funciona a veces, pero sin comparar no se sabe qué se deja de lado.'),
+  O('c', 'Copiar el plan de la crecida del año pasado sin adaptarlo.', 0, [-1, -1, -1, 0], 'La situación y los medios cambiaron; el plan viejo no se ajusta.')],
+  { info: [{ txt: 'El pronóstico indica lluvias adicionales en la cuenca alta.', f: true }, { txt: 'Un contacto dice que la ruta principal ya está reabierta.', f: false }] }),
+ N('a3', 'Decisión', 'El curso A es el más rápido pero usa todos los medios. El B es más lento pero conserva una reserva. El C es intermedio y flexible.', 120, 'La reserva permite reaccionar a lo imprevisto. Se decide con puntos de decisión para reevaluar.', [
+  O('a', 'Elegir el curso con reserva y fijar puntos de decisión (cuándo y con qué datos se reevalúa).', 2, [2, 1, 1, 1], 'Acertado: se conserva capacidad de reacción y se prevé cuándo ajustar.'),
+  O('b', 'Elegir el curso A por ser el más rápido, empleando todos los medios.', 0, [-1, 1, -2, 0], 'Sin reserva, cualquier imprevisto no tiene respuesta.', { set: ['sinreserva'] }),
+  O('c', 'Elegir el curso con reserva pero sin definir cuándo reevaluar.', 1, [1, 0, 0, -1], 'Buena elección, pero sin puntos de decisión el plan se vuelve rígido.')]),
+ N('a4', 'Emisión de la orden', 'Debe transmitir su decisión a los subordinados.', 120, 'Una orden clara incluye misión, intención del comandante, tareas, coordinación y enlaces.', [
+  O('a', 'Emitir una orden escrita con misión, intención, tareas por unidad, coordinación y enlaces.', 2, [1, 2, 1, 2], 'Acertado: todos saben qué hacer, para qué y con quién coordinar.'),
+  O('b', 'Dar las indicaciones verbalmente, sin registro.', 1, [0, 0, 0, -1], 'Es rápido, pero se prestan a malentendidos y no queda constancia.'),
+  O('c', 'Reenviar la orden del Comando sin adaptarla a su unidad.', 0, [0, -1, -1, -2], 'Los subordinados no saben qué tarea les toca.')]),
+ N('a5', 'Pedido urgente sin reserva', 'Llega un pedido urgente de evacuación adicional. Como no hay reserva, no puede atenderse con los medios asignados.', 90, 'Si faltan medios se reasigna por prioridades, se informa el riesgo al escalón superior y no se calla.', [
+  O('a', 'Reasignar medios de tareas de menor prioridad, informar el riesgo al Comando y pedir refuerzo.', 2, [1, 1, 1, 2], 'Acertado: se atiende lo urgente y el mando conoce el costo.'),
+  O('b', 'Retirar medios de la tarea crítica sin avisar.', 0, [-2, -1, -1, -2], 'Se debilita la tarea más importante sin que nadie lo sepa.'),
+  O('c', 'Rechazar el pedido sin más.', 1, [-1, 0, 0, -1], 'No se pone en riesgo lo demás, pero queda gente sin atender.')],
+  { si: 'sinreserva' }),
+ N('a6', 'Conducción de la ejecución', 'La operación está en marcha. Debe controlar cómo avanza.', 90, 'Se conduce con información: reportes periódicos, indicadores y ajuste del plan. No se espera pasivamente ni se interviene en cada detalle.', [
+  O('a', 'Fijar reportes periódicos con indicadores, reuniones breves de actualización y ajustar el plan según los puntos de decisión.', 2, [1, 2, 1, 2], 'Acertado: control sin saturar a los subordinados.'),
+  O('b', 'Esperar a que los subordinados reporten cuando terminen.', 0, [-1, -1, 0, -2], 'Se entera tarde de los problemas.'),
+  O('c', 'Intervenir personalmente en cada tarea.', 1, [0, -1, -1, 0], 'Controla, pero satura al jefe y le quita iniciativa a los subordinados.')])
+]},
+{ id: 'PRIORID', aud: 'MANDO', nombre: 'Pedidos en conflicto: priorizar y coordinar', dur: '15-20 min', intro: 'Varias autoridades piden su apoyo a la vez y los medios no alcanzan para todo. Debe priorizar, coordinar y comunicar. Los datos son ficticios.', nodos: [
+ N('r1', 'Tres pedidos a la vez', 'Defensa Civil pide evacuar a 200 personas. El hospital pide trasladar insumos críticos. El municipio pide retirar escombros. Tiene 2 aeronaves y un equipo terrestre.', 120, 'Se prioriza por riesgo a la vida y urgencia, con criterios explícitos que se comunican a todos los que piden.', [
+  O('a', 'Priorizar por riesgo a la vida y urgencia con criterios explícitos y comunicar la decisión a los tres solicitantes.', 2, [2, 1, 2, 2], 'Acertado: criterio claro y transparente.'),
+  O('b', 'Atender al primero que llamó.', 0, [-1, 0, -1, -1], 'El orden de llamada no mide la urgencia.'),
+  O('c', 'Atender el pedido de la autoridad de mayor rango.', 1, [0, 0, 0, 0], 'El rango no mide el riesgo; puede coincidir o no.')]),
+ N('r2', 'Información contradictoria', 'Un puente clave es crítico para el convoy. Defensa Civil informa que está cerrado. Vialidad dice que está habilitado.', 90, 'Cuando hay informes contradictorios se verifica con una fuente directa y se prepara una alternativa mientras tanto.', [
+  O('a', 'Verificar con reconocimiento o fuente oficial y preparar una ruta alterna mientras tanto.', 2, [2, 1, 1, 2], 'Acertado: no se arriesga al convoy y no se pierde tiempo.'),
+  O('b', 'Asumir que está cerrado y cancelar el convoy.', 1, [1, -2, 0, 0], 'Seguro, pero puede dejar sin apoyo a quien lo necesita.'),
+  O('c', 'Asumir que está abierto y enviar el convoy.', 0, [-2, 0, 0, 0], 'Si el puente está cerrado el convoy queda varado o en peligro.')],
+  { info: [{ txt: 'Defensa Civil: "el puente está cerrado por erosión".', f: true }, { txt: 'Vialidad (parte de la mañana): "el puente está habilitado".', f: false }] }),
+ N('r3', 'Pedido fuera de jurisdicción', 'Se le pide emplear medios en una zona fuera de su jurisdicción sin que haya una orden formal.', 90, 'Se actúa dentro de la cadena de mando: se prepara mientras se tramita la autorización formal.', [
+  O('a', 'Solicitar la autorización por la cadena de mando y dejar listos los medios mientras llega.', 2, [1, 1, 1, 2], 'Acertado: se cuida la legalidad sin perder tiempo.'),
+  O('b', 'Actuar ya y regularizar después.', 0, [0, 0, 0, -2], 'Se compromete a la unidad y al mando sin respaldo.'),
+  O('c', 'Denegar sin explicar y sin elevar el pedido.', 1, [0, -1, 0, -1], 'Evita el problema pero no ayuda ni informa.')]),
+ N('r4', 'Conflicto de recursos', 'El jefe de otra unidad le pide sus camiones por una urgencia propia.', 90, 'Los recursos se comparten con plazo, registro e información al escalón superior.', [
+  O('a', 'Acordar un préstamo parcial con plazo y registro, e informar al Comando.', 2, [1, 1, 2, 2], 'Acertado: se colabora sin perder el control de los medios.'),
+  O('b', 'Negarse por completo.', 1, [0, 0, 0, -1], 'Protege sus medios pero no ayuda a la otra unidad.'),
+  O('c', 'Entregar todos los camiones sin registro.', 0, [-1, -1, -2, -1], 'Pierde el control de los medios.', { set: ['cedido'] })]),
+ N('r5', 'Falta un camión', 'Al faltar los camiones cedidos, la evacuación de hoy no tiene transporte suficiente.', 90, 'Cuando se descubre un faltante se informa, se pide refuerzo y se reorganiza con lo disponible.', [
+  O('a', 'Informar al Comando, pedir refuerzo y reorganizar la evacuación con lo disponible.', 2, [1, 1, 1, 2], 'Acertado: se afronta el problema y se informa.'),
+  O('b', 'Ocultar el faltante y esperar que se resuelva solo.', 0, [-2, -1, 0, -2], 'Las personas quedan sin transporte y el mando sin saberlo.'),
+  O('c', 'Cancelar la evacuación del día.', 1, [-1, -2, 0, 0], 'Evita improvisar pero deja a las personas en riesgo.')],
+  { si: 'cedido' }),
+ N('r6', 'Prensa pide cifras', 'La prensa pide el número de personas evacuadas y de medios empleados.', 90, 'Se informa con una sola voz, por el canal previsto y con datos confirmados.', [
+  O('a', 'Coordinar con el área de comunicación, dar solo datos confirmados y a través de una única fuente.', 2, [0, 1, 0, 2], 'Acertado: la información es consistente y confiable.'),
+  O('b', 'Dar cifras estimadas por usted mismo.', 0, [0, -1, 0, -2], 'Las cifras pueden contradecirse con las oficiales.'),
+  O('c', 'No responder.', 1, [0, 0, 0, -1], 'Se evita el error pero se pierde la oportunidad de informar.')])
+]},
+{ id: 'INCERT', aud: 'MANDO', nombre: 'Decidir con información incompleta', dur: '15-20 min', intro: 'En una crecida regional debe decidir sin tener todos los datos, con rumores, riesgos y cambios de órdenes. Los datos son ficticios.', nodos: [
+ N('i1', 'Faltan datos', 'Dos estaciones de medición no informan. Debe decidir ahora si pre-posiciona medios en la zona baja.', 90, 'Se decide con lo que hay, se dejan escritas las suposiciones y se fijan disparadores para ajustar. Esperar certeza completa es perder la oportunidad.', [
+  O('a', 'Decidir con los datos disponibles, anotar las suposiciones y definir qué dato haría cambiar la decisión.', 2, [1, 2, 1, 2], 'Acertado: decisión a tiempo y revisable.'),
+  O('b', 'Esperar a tener todos los datos.', 0, [-1, -2, 0, -1], 'Cuando lleguen puede ser tarde.'),
+  O('c', 'Decidir sin anotar las suposiciones.', 1, [0, 1, 0, -1], 'Se decide a tiempo, pero nadie sabrá por qué si cambia la situación.')]),
+ N('i2', 'Rumor en redes', 'Circula en redes sociales que se rompió un dique. No hay confirmación oficial.', 90, 'Un rumor no se ignora ni se obedece: se contrasta con fuentes oficiales y se prepara una contingencia.', [
+  O('a', 'Contrastar con dos fuentes oficiales y preparar una contingencia mientras tanto.', 2, [2, 1, 1, 1], 'Acertado: no se actúa a ciegas ni se ignora un posible riesgo.'),
+  O('b', 'Actuar de inmediato como si fuera verdad.', 0, [-1, -1, -2, -1], 'Se movilizan medios por un dato falso.'),
+  O('c', 'Descartar todo lo que no sea oficial.', 1, [-1, 0, 0, 0], 'Ignorar fuentes tempranas puede costar tiempo si el rumor era cierto.')],
+  { info: [{ txt: 'Publicación en redes: "se rompió el dique".', f: false }, { txt: 'La estación 2 vuelve a informar: el río baja 20 cm.', f: true }] }),
+ N('i3', 'Riesgo poco probable pero grave', 'Hay un 20 % de probabilidad de que el río supere la defensa del barrio, con consecuencias graves.', 120, 'Un riesgo poco probable pero grave se reduce con medidas de bajo costo y un plan de contingencia, sin paralizarse.', [
+  O('a', 'Aplicar medidas de bajo costo ahora y preparar un plan de contingencia con disparadores.', 2, [2, 1, 2, 1], 'Acertado: se reduce el riesgo sin gastar de más.'),
+  O('b', 'Ignorarlo por ser poco probable.', 0, [-2, 0, 0, 0], 'La consecuencia es grave y no hay plan.'),
+  O('c', 'Tomar la máxima medida de protección sin evaluar el costo.', 1, [1, -1, -2, 0], 'Protege, pero agota recursos para un riesgo del 20 %.')]),
+ N('i4', 'Cambio de prioridad', 'A mitad de la ejecución el Comando cambia la prioridad de las tareas con una orden fragmentaria.', 90, 'Un cambio de orden se evalúa, se informa su costo y se ajusta el plan; no se ignora ni se obedece a ciegas.', [
+  O('a', 'Evaluar el impacto, informar al Comando el costo del cambio y ajustar el plan.', 2, [1, 2, 1, 2], 'Acertado: se cumple y se informa lo que implica.'),
+  O('b', 'Ejecutar el cambio sin evaluar.', 1, [0, 0, -1, 0], 'Cumple, pero puede generar problemas no previstos.'),
+  O('c', 'Continuar con el plan original.', 0, [0, -2, 0, -2], 'Se desobedece una orden sin informarlo.', { set: ['ignora'] })]),
+ N('i5', 'El Comando pregunta', 'El Comando pregunta por qué no se cumplió el cambio de prioridad.', 90, 'Ante una falla propia se informa la verdad y se explica cómo se corregirá.', [
+  O('a', 'Reconocer la falla, informar el estado real y presentar un plan de recuperación.', 2, [0, 1, 0, 2], 'Acertado: la confianza se mantiene con la verdad.'),
+  O('b', 'Justificarse con información que no es cierta.', 0, [0, -1, 0, -2], 'Se pierde la confianza si se descubre.'),
+  O('c', 'Minimizar el tema sin dar detalles.', 1, [0, 0, 0, -1], 'No resuelve ni explica.')],
+  { si: 'ignora' }),
+ N('i6', 'Lecciones aprendidas', 'La operación terminó. Hubo aciertos y errores.', 90, 'Las lecciones se registran con lo bueno y lo malo; de otro modo se repiten los errores.', [
+  O('a', 'Hacer una reunión de lecciones aprendidas y registrarlas con aciertos y errores.', 2, [1, 1, 1, 2], 'Acertado: la experiencia queda en la unidad.'),
+  O('b', 'Archivar la documentación sin analizar.', 0, [0, -1, 0, -1], 'Se pierde la experiencia.'),
+  O('c', 'Informar solo los éxitos.', 1, [0, 0, 0, -1], 'Se oculta lo que más enseña.')])
+]},
+{ id: 'SOSTEN', aud: 'MANDO', nombre: 'Operación prolongada: relevo y sostenimiento', dur: '15-20 min', intro: 'La operación de apoyo se prolonga más de lo previsto. Debe sostener al personal y a los medios en el tiempo. Los datos son ficticios.', nodos: [
+ N('s1', 'La operación se alarga', 'La operación, prevista para 3 días, se extiende a 10. El personal es el mismo del principio.', 120, 'Una operación larga se planifica con turnos, descanso y relevos, antes de que aparezca la fatiga.', [
+  O('a', 'Elaborar un plan de turnos, descanso y relevos con sostenimiento logístico.', 2, [2, 2, 1, 1], 'Acertado: se sostiene el ritmo sin agotar al personal.'),
+  O('b', 'Mantener al mismo personal hasta que termine.', 0, [-2, -1, 0, 0], 'La fatiga aumenta con los días y con ella el riesgo.'),
+  O('c', 'Relevar a la mitad del personal sin un plan.', 1, [0, -1, -1, -1], 'Alivia, pero sin plan aparecen huecos y desorden.')]),
+ N('s2', 'Cansancio', 'Dos integrantes de una tripulación reportan cansancio acumulado.', 90, 'La fatiga es un factor de riesgo: se releva, se registra y se ajusta la rotación.', [
+  O('a', 'Relevarlos, registrar el caso y ajustar la rotación.', 2, [2, 0, 1, 1], 'Acertado: se previene un accidente.'),
+  O('b', 'Pedirles que continúen por la necesidad.', 0, [-2, 0, 0, 0], 'Se asume un riesgo evitable.', { set: ['fatiga'] }),
+  O('c', 'Reducirles tareas sin relevarlos ni informar.', 1, [-1, 0, 0, -1], 'Alivia algo, pero el problema sigue sin registro.')]),
+ N('s3', 'Error por cansancio', 'Uno de los cansados comete un error de procedimiento. No hubo daños, pero pudo haberlos.', 90, 'Un incidente se analiza buscando causas, no culpables; se corrige el sistema de turnos.', [
+  O('a', 'Detener la actividad, analizar las causas y corregir los turnos.', 2, [2, 0, 1, 1], 'Acertado: se corrige la causa.'),
+  O('b', 'Sancionar al individuo sin analizar.', 1, [0, 0, 0, -1], 'No corrige la causa, que sigue presente.'),
+  O('c', 'Ignorar el hecho por no tener consecuencias.', 0, [-2, 0, 0, -2], 'El próximo error puede tener consecuencias.')],
+  { si: 'fatiga' }),
+ N('s4', 'Consumo mayor al previsto', 'El consumo de combustible y repuestos es mayor al calculado.', 120, 'Se recalcula, se pide reabastecimiento anticipado y se priorizan tareas antes de quedarse sin recursos.', [
+  O('a', 'Recalcular el consumo, pedir reabastecimiento anticipado y priorizar las tareas.', 2, [1, 2, 2, 1], 'Acertado: se previene la falta.'),
+  O('b', 'Esperar a que se agote para pedir.', 0, [-1, -2, -2, 0], 'Se detiene la operación por falta de recursos.'),
+  O('c', 'Reducir la actividad sin informar.', 1, [0, -1, 0, -2], 'Ahorra, pero el mando no sabe por qué baja el apoyo.')]),
+ N('s5', 'Casos de enfermedad', 'Varios integrantes presentan síntomas de una enfermedad contagiosa.', 90, 'Se aísla, se refuerza la higiene y se informa a sanidad; el brote no se oculta ni se magnifica.', [
+  O('a', 'Aislar a los afectados, reforzar la higiene, informar a sanidad y ajustar los turnos.', 2, [2, 1, 1, 2], 'Acertado: se contiene el brote.'),
+  O('b', 'Mantener los turnos normales.', 0, [-2, 0, 0, -1], 'Se contagia al resto del personal.'),
+  O('c', 'Enviar a todos al hospital.', 1, [0, -2, -2, 0], 'Se satura el hospital y se detiene la operación.')]),
+ N('s6', 'Desmovilización', 'La misión termina. Hay que volver a la normalidad.', 120, 'Al terminar se recupera la capacidad: reposición, mantenimiento, parte final y lecciones.', [
+  O('a', 'Reponer medios, realizar mantenimiento, presentar el parte final y registrar lecciones aprendidas.', 2, [1, 2, 1, 2], 'Acertado: la unidad queda lista para la próxima.'),
+  O('b', 'Devolver todo al servicio de inmediato.', 0, [-1, -1, 0, -1], 'Los medios vuelven sin revisión.'),
+  O('c', 'Presentar solo el parte final.', 1, [0, 0, 0, 0], 'Informa, pero no recupera la capacidad ni aprende.')])
+]}
+);
+const AUDS = [['BASE', 'Operaciones en la base durante una emergencia'], ['MANDO', 'Mando y planeamiento']];
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
@@ -9615,10 +9731,10 @@ function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'displ
 /* ---- Menu ---- */
 async function menu() {
   S = null; cab('🧭 Casos de decisión');
-  panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Operaciones en la base durante una emergencia. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
-  ESC.forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
+  panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Entrenamiento de decisiones. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
+  AUDS.forEach(a => { panel.appendChild(el('div', 'margin:10px 0 2px;font-weight:bold;color:#fbbf24;text-transform:uppercase;font-size:12px', a[1])); ESC.filter(e => e.aud === a[0]).forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
     const mejor = misCache.filter(x => x.escenario === e.id).reduce((m, x) => Math.max(m, x.puntaje), -1); if (mejor >= 0) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejor + ' / 100'));
-    const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); });
+    const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
   const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) pie.appendChild(btn('👥 Resultados del teatro', todos)); panel.appendChild(pie);
   try { const r = await api('DC_MIS'); if (r.status === 'success') misCache = r.intentos || []; } catch (_) {}
 }
