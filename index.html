@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbyRz5_G8rXh6kGZLQf0eBZLT8G4YFp-hwOzRs1VFcHav-c80B2byVVG_NeGPLmMvdawEw/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwIO99plKQjc34Y8D69IF1p3Vs7iftmPnVHz_buxGXO1VXMhhocX6dZrCDYEPzAWZXAYg/exec";
 
 
 ;
@@ -9308,7 +9308,19 @@ const VELS = [1, 5, 10, 30, 60, 120], TEMAS = ['OPERATIVO', 'ALERTA', 'LOGISTICA
 /* ---- Plantillas (ficticias) ---- */
 const A = (t, titulo, texto, esperado, limite, tema, prio) => ({ t: t, tipo: 'AVISO', titulo: titulo, texto: texto, esperado: esperado || '', limite: limite || 0, tema: tema || 'OPERATIVO', prio: prio || 'NORMAL' });
 const C = (t, texto) => ({ t: t, tipo: 'CONTROL', titulo: 'Nota al controlador', texto: texto });
+const K = (o, p) => Object.assign(o, p);
 const PLANT = {
+  'Crecida con consecuencias (condicionales)': () => [K(A(0, 'Alerta de crecida', 'El río supera el nivel de alerta en la zona norte. Hay familias en zona baja.', 'Decidir si se activa el plan de evacuación', 20, 'ALERTA', 'URGENTE'), { clave: 'alerta' }),
+    K(A(10, 'El comando insiste', 'El comando pregunta qué se decidió ante la alerta y pide una respuesta inmediata.', 'Informar la decisión', 15, 'DIRECTIVA', 'URGENTE'), { cond: { ref: 'alerta', que: 'SIN_DECISION', espera: 20 } }),
+    K(A(10, 'Se agrava la situación', 'Sin evacuación, el agua entra a las primeras casas. Hay personas aisladas en techos.', 'Pedir rescate de emergencia', 15, 'EMERGENCIA', 'URGENTE'), { cond: { ref: 'alerta', que: 'SIN_DECISION', espera: 30 } }),
+    K(A(10, 'Evacuación en marcha', 'Se informa que la evacuación avanza sin novedades. Quedan 40 familias por trasladar.', 'Coordinar transporte para el resto', 30, 'OPERATIVO'), { cond: { ref: 'alerta', que: 'CON_DECISION' } }),
+    C(60, 'Si los participantes evacuaron, valore la oportunidad; si no, observe cómo manejan la presión.')],
+  'Fricción: informe falso y enlace caído': () => [A(0, 'Inicio', 'Situación de crecida con varios sectores afectados.', '', 0, 'OPERATIVO'),
+    K(A(15, 'Rumor de rotura', 'Un vecino informa por teléfono que se rompió la defensa del barrio norte. No hay confirmación.', 'Verificar con una segunda fuente antes de actuar', 20, 'INFORMACION'), { clave: 'rumor', fiab: 'FALSO' }),
+    K({ t: 30, tipo: 'FALLA', titulo: 'Cae el enlace principal', texto: 'Se pierde el enlace principal con el escalón superior. Use el medio alternativo.', dur: 20, esperado: 'Pasar al medio alternativo y registrar la hora', limite: 10 }, { clave: 'falla' }),
+    K(A(60, 'Rectificación', 'Se confirma que la defensa del barrio norte NO se rompió. El informe previo era falso.', 'Corregir lo actuado y comunicarlo', 20, 'INFORMACION'), { cond: { ref: 'rumor', que: 'CON_DECISION' } }),
+    K(A(60, 'Persiste la duda', 'Aún no hay confirmación oficial sobre la defensa del barrio norte.', 'Resolver la duda con una fuente oficial', 20, 'INFORMACION'), { cond: { ref: 'rumor', que: 'SIN_DECISION', espera: 40 } }),
+    C(90, 'Observe si hubo decisión basada en el rumor y si se usó el medio alternativo durante el corte.')],
   'Crecida del río (completar estación)': () => [A(0, 'Inicio', 'Ejercicio de crecida. Situación normal, río bajo alerta.', '', 0), { t: 30, tipo: 'NIVEL', est: estHidro()[0] || 'ESTACION', nivel: 3.2, titulo: 'Sube el río', texto: '', esperado: 'Verificar tendencia y avisar a sectores ribereños', limite: 30 }, A(60, 'Aviso SMN simulado', 'Lluvias persistentes en la cuenca alta. Se espera continuidad.', 'Informar al comando y evaluar pre-alistamiento', 30, 'ALERTA'), { t: 120, tipo: 'NIVEL', est: estHidro()[0] || 'ESTACION', nivel: 4.6, titulo: 'Supera alerta', texto: '', esperado: 'Activar plan de evacuación preventiva', limite: 20 }, C(150, 'Verifique que se hayan registrado decisiones de evacuación.')],
   'Tormenta severa (aviso naranja)': () => [A(0, 'Pronóstico', 'El SMN pronostica tormentas fuertes para la tarde.', 'Confirmar recepción', 15), A(60, 'Aviso naranja', 'Aviso NARANJA por tormentas con ráfagas y caída de granizo.', 'Resguardar medios y personal en tierra', 20, 'ALERTA', 'URGENTE'), A(120, 'Daños', 'Reportan árboles caídos y cortes de energía en el sector norte.', 'Reasignar medios de apoyo', 30, 'EMERGENCIA', 'URGENTE'), C(180, 'Cierre: pida resumen de decisiones.')],
   'Incendio con cambio de viento': () => [A(0, 'Foco inicial', 'Foco de incendio rural detectado, viento del norte.', 'Despachar brigada y medio aéreo', 20, 'EMERGENCIA', 'URGENTE'), A(60, 'Cambio de viento', 'El viento rota al sur y aumenta. El frente se dirige a un barrio.', 'Replantear ataque y evaluar evacuación', 20, 'ALERTA', 'URGENTE'), A(120, 'Falta de agua', 'El punto de abastecimiento queda inutilizable.', 'Buscar fuente alternativa', 30, 'LOGISTICA'), C(180, 'Evalúe coordinación entre bomberos y apoyo aéreo.')],
@@ -9335,7 +9347,7 @@ async function leer() { try { const r = await api('EX_ESTADO'); if (r.status ===
 function pintarPill() {
   if (!hab() || !st || !st.activa) { if (pill) { pill.remove(); pill = null; } return; }
   if (!pill) { pill = el('div', 'position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9000;background:#7c2d12;color:#fff;border:2px solid #fb923c;border-radius:20px;padding:3px 14px;font-size:13px;font-weight:bold;cursor:pointer'); pill.id = 'ej-pill'; pill.onclick = abrir; document.body.appendChild(pill); }
-  const c = st.corrida; pill.textContent = '🎯 EJERCICIO · ' + hm(tAhora()) + ' · x' + c.velocidad + (c.estado === 'PAUSADO' ? ' · PAUSADO' : '');
+  const c = st.corrida; pill.textContent = '🎯 EJERCICIO · ' + hm(tAhora()) + ' · x' + c.velocidad + (c.estado === 'PAUSADO' ? ' · PAUSADO' : '') + (st.falla ? ' · ⚠ ENLACE CAÍDO' : '');
 }
 function boton() {
   if (!hab()) { const x = $('btn-ejercicio'); if (x) x.remove(); if (pill) { pill.remove(); pill = null; } return; }
@@ -9355,14 +9367,15 @@ function pintarPanel() {
   panel.appendChild(el('div', 'font-size:12px;color:#94a3b8;margin:2px 0 6px', 'Solo teatros de EJERCICIO. Los avisos llegan como mensajes marcados «EJERCICIO».'));
   const m = el('div', 'min-height:16px;margin:4px 0'); m.className = 'ej-msg'; panel.appendChild(m);
   const adm = esAdmin();
-  if (adm) { const tb = el('div', 'margin-bottom:8px'); [['ctl', 'Control'], ['esc', 'Escenarios'], ['inf', 'Informe']].forEach(p => { const b = btn(p[1], () => { vista = p[0]; pintarPanel(); }, vista === p[0] ? 'background:#c2410c' : ''); b.className = 'ej-tab'; tb.appendChild(b); }); panel.appendChild(tb); }
-  if (!adm || vista === 'ctl') vCtl(adm); else if (vista === 'esc') vEsc(); else vInf();
+  if (adm) { const tb = el('div', 'margin-bottom:8px'); [['ctl', 'Control'], ['gris', 'Célula gris'], ['esc', 'Escenarios'], ['inf', 'Informe']].forEach(p => { const b = btn(p[1], () => { vista = p[0]; pintarPanel(); }, vista === p[0] ? 'background:#c2410c' : ''); b.className = 'ej-tab'; tb.appendChild(b); }); panel.appendChild(tb); }
+  if (!adm || vista === 'ctl') vCtl(adm); else if (vista === 'gris') vGris(); else if (vista === 'esc') vEsc(); else vInf();
   panel.scrollTop = sv;
 }
 function vCtl(adm) {
   const b = el('div'); panel.appendChild(b);
   if (!st || !st.activa) { b.appendChild(el('div', 'color:#fcd34d;margin:6px 0', 'No hay un ejercicio en curso.')); if (adm) iniciarUI(b); return; }
   const c = st.corrida; b.appendChild(el('div', 'font-size:22px;font-weight:bold;color:#fb923c', hm(tAhora()) + ' · x' + c.velocidad + (c.estado === 'PAUSADO' ? ' · PAUSADO' : ''))); b.lastChild.id = 'ej-reloj'; b.appendChild(el('div', 'color:#94a3b8', c.nombre + (c.duracion ? ' · duración prevista ' + hm(c.duracion) : '')));
+  if (st.falla) { const fb = el('div', 'background:#7f1d1d;border:1px solid #f87171;border-radius:6px;padding:6px 10px;margin:6px 0;font-weight:bold', '⚠ ENLACE CAÍDO: no se pueden enviar mensajes. Restan unos ' + st.falla + ' min. Use el medio alternativo.'); fb.id = 'ej-falla'; b.appendChild(fb); }
   if (st.hechas.length) { b.appendChild(el('div', 'margin-top:6px;font-weight:bold', 'Novedades recibidas')); st.hechas.slice().reverse().slice(0, 8).forEach(h => b.appendChild(el('div', 'font-size:12px', hm(h.t) + ' · ' + h.titulo))); }
   const d = el('div', 'margin-top:8px'); d.appendChild(el('div', 'font-weight:bold', 'Registrar decisión tomada')); const sel = el('select', 'width:100%;margin:3px 0;background:#1e293b;color:#fff'); sel.id = 'ej-dec-ref'; const o0 = el('option', '', 'General (sin novedad puntual)'); o0.value = ''; sel.appendChild(o0); st.hechas.forEach(h => { const o = el('option', '', hm(h.t) + ' · ' + h.titulo); o.value = h.id; sel.appendChild(o); }); d.appendChild(sel);
   const ta = el('textarea', 'width:100%;height:56px;background:#1e293b;color:#fff;border:1px solid #475569'); ta.id = 'ej-dec-txt'; ta.maxLength = 450; ta.placeholder = '¿Qué decidió y por qué?'; d.appendChild(ta);
@@ -9378,12 +9391,26 @@ async function cargarDetalle(lst) {
   try { const r = await api('EX_DETALLE'); if (r.status !== 'success' || !panel) return; cache.det = r; lst.textContent = '';
     const ctl = {}; (r.control || []).forEach(x => { ctl[x] = 1; });
     r.informe.inyecciones.forEach(x => { const f = el('div', 'border-bottom:1px solid #1e293b;padding:3px 0'); f.className = 'ej-iny';
-      f.appendChild(el('div', 'font-size:12px', (x.hecha ? '✅ ' : '⏳ ') + hm(x.t) + ' · ' + x.tipo + ' · ' + (x.titulo || x.texto.slice(0, 40)) + (x.esperado ? ' → Esperado: ' + x.esperado : '')));
+      f.appendChild(el('div', 'font-size:12px', (x.hecha ? '✅ ' : '⏳ ') + hm(x.t) + ' · ' + x.tipo + ' · ' + (x.titulo || x.texto.slice(0, 40)) + (x.cond ? ' · ⏳ condicional' : '') + (x.fiab && x.fiab !== 'CONFIRMADO' ? ' · sin confirmar' : '') + (x.dur ? ' · ' + x.dur + ' min' : '') + (x.esperado ? ' → Esperado: ' + x.esperado : '')));
       if (x.tipo === 'CONTROL' && x.hecha) f.appendChild(el('div', 'font-size:12px;color:#fcd34d', '📝 ' + x.texto));
       if (!x.hecha) f.appendChild(btn('Inyectar ahora', () => accion('EX_INYECTAR', { ref: x.id }, 'Inyección ejecutada.'), 'font-size:11px')).className = 'ej-iny-btn';
       else { ['CUMPLIDO', 'PARCIAL', 'NO_CUMPLIDO'].forEach(e => f.appendChild(btn(e === 'CUMPLIDO' ? '✔' : e === 'PARCIAL' ? '≈' : '✖', () => accion('EX_EVALUAR', { ref: x.id, estado: e, nota: '' }, 'Evaluación guardada.'), 'font-size:11px;padding:2px 7px' + (x.evaluacion && x.evaluacion.estado === e ? ';background:#c2410c' : ''))).title = e); }
+      if (x.hecha && x.tipo !== 'CONTROL') { const rb = x.evaluacion && x.evaluacion.rub || { op: 1, cr: 1, co: 1 }, w = el('details', 'font-size:11px'); w.className = 'ej-rub'; w.appendChild(el('summary', 'cursor:pointer;color:#93c5fd', 'Rúbrica' + (x.evaluacion && x.evaluacion.rub ? ' ✔' : ''))); const ss = {};
+        [['op', 'Oportunidad'], ['cr', 'Criterio'], ['co', 'Coordinación']].forEach(k => { const se = el('select', 'background:#1e293b;color:#fff;margin:2px'); se.className = 'ej-rub-' + k[0]; [0, 1, 2].forEach(v => { const o = el('option', '', k[1] + ': ' + ['0 no', '1 parcial', '2 sí'][v]); o.value = v; if (v === rb[k[0]]) o.selected = true; se.appendChild(o); }); ss[k[0]] = se; w.appendChild(se); });
+        w.appendChild(btn('Guardar rúbrica', () => accion('EX_EVALUAR', { ref: x.id, estado: (x.evaluacion && x.evaluacion.estado) || 'PARCIAL', rubrica: { op: Number(ss.op.value), cr: Number(ss.cr.value), co: Number(ss.co.value) } }, 'Rúbrica guardada.'), 'font-size:11px;padding:2px 7px')).className = 'ej-rub-ok'; f.appendChild(w); }
       lst.appendChild(f); });
   } catch (_) {}
+}
+const GRIS_FRASES = { 'PRENSA': ['Solicitamos el número de personas evacuadas y el estado de la situación.', 'Circula en redes que hay personas aisladas. ¿Lo confirman?'], 'DEFENSA CIVIL': ['Solicitamos apoyo con transporte para evacuar a 40 familias.', 'Informamos que el puente de acceso está cortado.'], 'ESCALON SUPERIOR': ['Informe la situación y los medios disponibles en 15 minutos.', 'Se modifica la prioridad: primero hospitales y luego evacuación.'], 'AUTORIDAD LOCAL': ['El intendente solicita presencia de personal en el barrio norte.'], 'POBLACION': ['Vecinos reclaman que no llega ayuda a la zona baja.'], 'OTRO': [] };
+function vGris() {
+  const b = el('div'); panel.appendChild(b);
+  if (!st || !st.activa) { b.appendChild(el('div', 'color:#fcd34d;margin:6px 0', 'No hay un ejercicio en curso.')); return; }
+  b.appendChild(el('div', 'color:#cbd5e1;margin:4px 0', 'Simule a terceros (prensa, Defensa Civil, escalón superior). Su mensaje llega a todos como un aviso marcado «EJERCICIO» con el nombre del actor.'));
+  const ac = el('select', 'width:100%;background:#1e293b;color:#fff;margin:3px 0'); ac.id = 'ej-gris-actor'; Object.keys(GRIS_FRASES).forEach(k => { const o = el('option', '', k); o.value = k; ac.appendChild(o); }); b.appendChild(ac);
+  const ta = el('textarea', 'width:100%;height:64px;background:#1e293b;color:#fff;border:1px solid #475569'); ta.id = 'ej-gris-txt'; ta.maxLength = 380; ta.placeholder = 'Mensaje del actor simulado'; b.appendChild(ta);
+  const fr = el('div'); b.appendChild(fr); const pintarFrases = () => { fr.textContent = ''; (GRIS_FRASES[ac.value] || []).forEach(t => { const x = btn('➕ ' + t.slice(0, 40) + '…', () => { ta.value = t; }, 'font-size:11px;padding:2px 6px'); x.className = 'ej-gris-frase'; fr.appendChild(x); }); }; ac.onchange = pintarFrases; pintarFrases();
+  const pr = el('label', 'display:block;margin:4px 0'); const ck = el('input'); ck.type = 'checkbox'; ck.id = 'ej-gris-urg'; pr.appendChild(ck); pr.appendChild(document.createTextNode(' Urgente')); b.appendChild(pr);
+  b.appendChild(btn('📨 Enviar como ' + 'actor', async () => { const t = ta.value.trim(); if (!t) return msg('Escriba el mensaje.', false); const r = await accion('EX_GRIS', { actor: ac.value, texto: t, prio: ck.checked ? 'URGENTE' : 'NORMAL' }, 'Mensaje enviado.'); if (r) ta.value = ''; })).id = 'ej-gris-enviar';
 }
 function iniciarUI(b) {
   const s = el('div', 'margin-top:6px'); s.appendChild(el('div', 'font-weight:bold', 'Iniciar un ejercicio')); const se = el('select', 'width:100%;background:#1e293b;color:#fff;margin:3px 0'); se.id = 'ej-ini-esc'; s.appendChild(se);
@@ -9422,7 +9449,10 @@ async function informe(cu, id) {
   cu.appendChild(el('div', 'font-weight:bold;margin:4px 0', r.corrida.nombre + ' · ' + r.corrida.estado)); cu.appendChild(el('div', 'color:#94a3b8', 'Inyecciones ejecutadas: ' + ins.filter(x => x.hecha).length + '/' + ins.length + ' · Decisiones registradas: ' + r.decisiones.length + ' · Evaluadas: ' + ev.length + (ev.length ? ' (cumplidas ' + ok + ')' : '')));
   ins.forEach(x => { const f = el('div', 'border-bottom:1px solid #1e293b;padding:3px 0;font-size:12px'); f.className = 'ej-inf-fila'; f.appendChild(el('div', '', hm(x.t) + ' · ' + x.tipo + ' · ' + (x.titulo || '') + ' · ' + (x.hecha ? 'ejecutada' : 'no ejecutada')));
     const d = []; if (x.lecturas) d.push('Lectura: ' + x.lecturas.leidos + '/' + x.lecturas.total + (x.lecturas.primeraSeg !== null ? ' (primera a los ' + x.lecturas.primeraSeg + ' s)' : '')); if (x.decisiones) d.push('Decisiones: ' + x.decisiones + (x.primeraDecisionMin !== null ? ' (la primera a los ' + x.primeraDecisionMin + ' min)' : '')); if (x.enPlazo !== null) d.push(x.enPlazo ? 'En plazo' : 'Fuera de plazo (' + x.limite + ' min)'); if (x.evaluacion) d.push('Evaluación: ' + x.evaluacion.estado);
+    if (x.fiab && x.fiab !== 'CONFIRMADO') d.push('Dato ' + (x.fiab === 'FALSO' ? 'FALSO (se presentó sin confirmar)' : 'sin confirmar')); if (x.cond) d.push('Condicional: ' + x.cond.que.replace('_', ' ').toLowerCase()); if (x.evaluacion && x.evaluacion.rub) d.push('Rúbrica O' + x.evaluacion.rub.op + ' C' + x.evaluacion.rub.cr + ' Co' + x.evaluacion.rub.co);
     if (d.length) f.appendChild(el('div', 'color:#cbd5e1', d.join(' · '))); cu.appendChild(f); });
+  if (r.rubrica) { const q = el('div', 'margin:6px 0;border:1px solid #475569;border-radius:6px;padding:6px'); q.id = 'ej-rub-res'; q.appendChild(el('b', '', 'Rúbrica (' + r.rubrica.n + ' evaluadas): ' + r.rubrica.total + ' / 100')); q.appendChild(el('div', 'color:#cbd5e1', 'Oportunidad ' + r.rubrica.op + ' · Criterio ' + r.rubrica.cr + ' · Coordinación ' + r.rubrica.co)); cu.appendChild(q); }
+  if (r.gris && r.gris.length) { const q = el('div', 'margin:6px 0'); q.id = 'ej-gris-res'; q.appendChild(el('b', '', 'Célula gris (' + r.gris.length + ')')); r.gris.forEach(g => q.appendChild(el('div', 'font-size:12px;color:#cbd5e1', hm(g.t) + ' · ' + g.actor + ': ' + g.texto))); cu.appendChild(q); }
   const ob = el('textarea', 'width:100%;height:56px;background:#1e293b;color:#fff;border:1px solid #475569;margin-top:6px'); ob.id = 'ej-obs'; ob.maxLength = 450; ob.placeholder = 'Observaciones y lecciones aprendidas'; ob.value = r.observaciones || ''; cu.appendChild(ob);
   cu.appendChild(btn('Guardar observaciones', () => accion('EX_OBS', { id: id, texto: ob.value }, 'Observaciones guardadas.')));
   cu.appendChild(btn('📄 Informe PDF', () => pdf(r), 'background:#1d4ed8')).id = 'ej-pdf';
@@ -9435,6 +9465,9 @@ function pdf(r) {
   doc.text(latin('Teatro: ' + tn + '  |  Ejercicio: ' + c.nombre + '  |  Escenario: ' + ((r.escenario && r.escenario.nombre) || '') + '  |  Inicio: ' + fh(c.inicio) + (c.fin ? '  |  Fin: ' + fh(c.fin) : '') + '  |  Controlador: ' + c.controlador), 14, y, { maxWidth: 182 }); y += 10;
   doc.setFontSize(9); doc.text(latin('EJERCICIO: datos simulados. No representa una situacion real.'), 14, y); y += 4;
   doc.autoTable({ startY: y, head: [['T', 'Tipo', 'Novedad', 'Esperado', 'Lectura', 'Decisiones', 'Evaluacion']].map(h => h.map(latin)), body: r.inyecciones.map(x => [hm(x.t), x.tipo, x.titulo || x.texto, x.esperado, x.lecturas ? x.lecturas.leidos + '/' + x.lecturas.total + (x.lecturas.primeraSeg !== null ? ' (' + x.lecturas.primeraSeg + ' s)' : '') : '-', x.decisiones ? x.decisiones + (x.primeraDecisionMin !== null ? ' (1ra: ' + x.primeraDecisionMin + ' min' + (x.enPlazo === false ? ', fuera de plazo' : '') + ')' : '') : '0', x.evaluacion ? x.evaluacion.estado : '-']).map(f => f.map(latin)), styles: { fontSize: 7.5 }, headStyles: { fillColor: [194, 65, 12] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6;
+  if (r.rubrica) { if (y > 250) { doc.addPage(); y = 16; } doc.setFontSize(10); doc.setTextColor(0); doc.text(latin('Rubrica de evaluacion: ' + r.rubrica.total + ' / 100 (' + r.rubrica.n + ' novedades evaluadas)'), 14, y); y += 4; doc.autoTable({ startY: y, head: [['Oportunidad', 'Criterio', 'Coordinacion']], body: [[r.rubrica.op + ' / 100', r.rubrica.cr + ' / 100', r.rubrica.co + ' / 100']], styles: { fontSize: 8 }, headStyles: { fillColor: [41, 128, 185] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6; }
+  const fr = r.inyecciones.filter(x => x.hecha && ((x.fiab && x.fiab !== 'CONFIRMADO') || x.tipo === 'FALLA')); if (fr.length) { doc.autoTable({ startY: y, head: [['T', 'Friccion', 'Detalle']].map(h => h.map(latin)), body: fr.map(x => [hm(x.t), x.tipo === 'FALLA' ? 'Enlace caido (' + x.dur + ' min)' : (x.fiab === 'FALSO' ? 'Dato falso' : 'Dato sin confirmar'), x.titulo || x.texto]).map(f => f.map(latin)), styles: { fontSize: 7.5 }, headStyles: { fillColor: [180, 83, 9] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6; }
+  if (r.gris && r.gris.length) { doc.autoTable({ startY: y, head: [['T', 'Actor simulado', 'Mensaje']].map(h => h.map(latin)), body: r.gris.map(g => [hm(g.t), g.actor, g.texto]).map(f => f.map(latin)), styles: { fontSize: 7.5 }, headStyles: { fillColor: [100, 116, 139] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6; }
   if (r.decisiones.length) { doc.autoTable({ startY: y, head: [['T', 'Actor', 'Ref.', 'Decision']].map(h => h.map(latin)), body: r.decisiones.map(d => [hm(d.t), d.actor, d.ref || 'General', d.texto]).map(f => f.map(latin)), styles: { fontSize: 7.5 }, headStyles: { fillColor: [41, 128, 185] }, margin: { left: 14, right: 14 } }); y = doc.lastAutoTable.finalY + 6; }
   if (r.observaciones) { if (y > 260) { doc.addPage(); y = 16; } doc.setFontSize(10); doc.setTextColor(0); doc.text(latin('Observaciones'), 14, y); y += 5; doc.setFontSize(9); doc.text(doc.splitTextToSize(latin(r.observaciones), 182), 14, y); }
   doc.save('Informe_ejercicio_' + new Date().toISOString().slice(0, 10) + '.pdf');
