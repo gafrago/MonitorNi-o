@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwIO99plKQjc34Y8D69IF1p3Vs7iftmPnVHz_buxGXO1VXMhhocX6dZrCDYEPzAWZXAYg/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbzM53bTji6XlfhpXCxqXMdu_75k5tD18HTO-2a7XU-5FWXuzf7HsQc5n_FbNP13NmYE/exec";
 
 
 ;
@@ -9842,7 +9842,7 @@ ESC.push(
   O('c', 'Cumplir la orden sin dar explicaciones.', 1, [0, 1, 0, -1], 'Cumple, pero el comandante no entiende por qué usted actuó así.')])
 ]}
 );
-AUDS.push(['TERRENO', 'Jefe de unidad en terreno']);
+AUDS.push(['TERRENO', 'Jefe de unidad en terreno'], ['OTRO', 'Otros casos (creados por el Administrador)']);
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
@@ -9877,19 +9877,22 @@ function abrir() { if (panel) { cerrar(); return; } if (!hab()) return; panel = 
 function btn(txt, fn, css) { const b = el('button', 'margin:3px;padding:7px 12px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;cursor:pointer;' + (css || ''), txt); b.type = 'button'; b.onclick = fn; return b; }
 function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'); h.appendChild(el('b', 'font-size:16px;color:#7dd3fc', titulo)); const d = el('span'); if (extra) d.appendChild(extra); d.appendChild(btn('✕', cerrar, 'padding:3px 9px')); h.appendChild(d); panel.appendChild(h); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24;margin-bottom:8px', 'ENTRENAMIENTO: situaciones ficticias. No representan hechos reales.')); }
 /* ---- Menu ---- */
-async function menu() {
+function aplicarCustom(lista) { for (let i = ESC.length - 1; i >= 0; i--) if (ESC[i].custom) ESC.splice(i, 1); (lista || []).forEach(c => { if (c && c.id && Array.isArray(c.nodos)) { c.custom = true; if (!AUDS.some(a => a[0] === c.aud)) c.aud = 'OTRO'; ESC.push(c); } }); }
+async function menu(sinCarga) {
   S = null; cab('🧭 Casos de decisión');
   panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Entrenamiento de decisiones. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
   AUDS.forEach(a => { panel.appendChild(el('div', 'margin:10px 0 2px;font-weight:bold;color:#fbbf24;text-transform:uppercase;font-size:12px', a[1])); ESC.filter(e => e.aud === a[0]).forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
     const mejor = misCache.filter(x => x.escenario === e.id).reduce((m, x) => Math.max(m, x.puntaje), -1); if (mejor >= 0) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejor + ' / 100'));
     const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
-  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) pie.appendChild(btn('👥 Resultados del teatro', todos)); panel.appendChild(pie);
+  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; } panel.appendChild(pie);
+  if (sinCarga) return;
   try { const r = await api('DC_MIS'); if (r.status === 'success') misCache = r.intentos || []; } catch (_) {}
+  try { const r = await api('DC_CASOS'); if (r.status === 'success' && panel && !S) { const antes = ESC.filter(e => e.custom).map(e => e.id + e.nombre).join(); aplicarCustom(r.casos); if (ESC.filter(e => e.custom).map(e => e.id + e.nombre).join() !== antes) menu(true); } } catch (_) {}
 }
 function intro(e) {
   cab(e.nombre); panel.appendChild(el('p', 'line-height:1.5', e.intro));
   const l = el('ul', 'color:#cbd5e1;line-height:1.5'); ['Cada situación tiene tiempo limitado; la barra le muestra cuánto queda.', 'Elija una opción y escriba en pocas palabras por qué. La justificación queda registrada para su instructor.', 'Si el tiempo se agota se aplica la peor opción: no decidir también es una decisión.', 'Algunos datos pueden ser falsos o inexactos. Al terminar cada situación se le dice cuáles.'].forEach(t => l.appendChild(el('li', '', t))); panel.appendChild(l);
-  panel.appendChild(btn('▶ Empezar', () => iniciar(e), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', menu));
+  panel.appendChild(btn('▶ Empezar', () => iniciar(e), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', () => menu()));
 }
 function iniciar(e) { S = { esc: e, i: primera(e), flags: {}, dec: [], inicio: Date.now(), timer: null }; nodo(); }
 /* ---- Situacion ---- */
@@ -9933,7 +9936,7 @@ async function final() {
   const lista = el('div', 'margin-top:10px'); lista.appendChild(el('b', '', 'Sus decisiones'));
   est.dec.forEach((x, k) => { const f = el('div', 'border-left:4px solid ' + QCOL[x.q] + ';padding:4px 8px;margin:6px 0;background:#111c33'); f.appendChild(el('div', 'font-weight:bold', (k + 1) + '. ' + x.n.titulo + ' · ' + QTXT[x.q] + (x.to ? ' · tiempo agotado' : ' · ' + x.t + ' s'))); f.appendChild(el('div', 'font-size:13px', x.o.txt)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Su justificación: ' + x.j)); lista.appendChild(f); }); panel.appendChild(lista);
   const ms = el('div', 'font-size:12px;color:#94a3b8;margin:6px 0', 'Guardando el intento…'); ms.id = 'caso-guardado'; panel.appendChild(ms);
-  const bs = el('div'); bs.appendChild(btn('↻ Repetir el caso', () => iniciar(S ? S.esc : est.esc), 'background:#0369a1')).id = 'caso-repetir'; bs.appendChild(btn('📄 Informe PDF', () => pdf(est))).id = 'caso-pdf'; bs.appendChild(btn('☰ Menú', menu)); panel.appendChild(bs);
+  const bs = el('div'); bs.appendChild(btn('↻ Repetir el caso', () => iniciar(S ? S.esc : est.esc), 'background:#0369a1')).id = 'caso-repetir'; bs.appendChild(btn('📄 Informe PDF', () => pdf(est))).id = 'caso-pdf'; bs.appendChild(btn('☰ Menú', () => menu())); panel.appendChild(bs);
   const eid = est.esc.id; try { const r = await api('DC_GUARDAR', { escenario: eid, inicio: est.inicio, duracion: dur, puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com, decisiones: est.dec.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }); ms.textContent = r.status === 'success' ? '✔ Intento guardado: su instructor podrá ver sus justificaciones.' : 'No se pudo guardar: ' + (r.message || ''); if (r.status === 'success') misCache.unshift({ escenario: eid, puntaje: p.total }); } catch (_) { ms.textContent = 'No se pudo guardar el intento (sin conexión).'; }
 }
 const latin = s => String(s === null || s === undefined ? '' : s).replace(/[–—−]/g, '-').replace(/…/g, '...').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[✔✘⏱]/g, '').replace(/[^\u0000-ÿ]/g, '?');
@@ -9947,6 +9950,32 @@ function pdf(e) {
   doc.autoTable({ startY: y, head: [['#', 'Situacion', 'Calidad', 'Tiempo', 'Decision', 'Justificacion']].map(h => h.map(latin)), body: e.dec.map((x, k) => [k + 1, x.n.titulo, QTXT[x.q], x.to ? 'agotado' : x.t + ' s', x.o.txt, x.j]).map(f => f.map(latin)), styles: { fontSize: 7.5, cellPadding: 1.5 }, headStyles: { fillColor: [41, 128, 185] }, columnStyles: { 4: { cellWidth: 55 }, 5: { cellWidth: 45 } }, margin: { left: 14, right: 14 } });
   doc.save('Caso_decision_' + e.esc.id + '_' + new Date().toISOString().slice(0, 10) + '.pdf');
 }
+/* ---- Editor de casos (Administrador) ---- */
+const PLANTILLA_CASO = { nombre: 'Mi caso de ejemplo', aud: 'BASE', dur: '10 min', intro: 'Usted es el Jefe de Guardia y debe resolver una situación en la base. Datos ficticios.', nodos: [
+  { id: 's1', titulo: 'Primera situación', sit: 'Describa aquí qué pasa y qué sabe el oficial.', t: 90, crit: 'Principio o doctrina que justifica la mejor opción.', info: [{ txt: 'Un informe que puede ser falso.', f: false }], op: [
+    { id: 'a', txt: 'Opción correcta', q: 2, fb: 'Por qué es la mejor.', set: [] }, { id: 'b', txt: 'Opción intermedia', q: 1, fb: 'Por qué es aceptable pero mejorable.' }, { id: 'c', txt: 'Opción deficiente', q: 0, fb: 'Por qué es mala.', set: ['error1'] }] },
+  { id: 's2', titulo: 'Consecuencia (solo si eligió la opción deficiente)', si: 'error1', sit: 'Esta situación aparece únicamente si en la anterior se activó la bandera error1.', t: 60, crit: 'Cómo se corrige un error.', op: [
+    { id: 'a', txt: 'Corregir e informar', q: 2, fb: 'Acertado.' }, { id: 'b', txt: 'Ocultar el error', q: 0, fb: 'Se pierde la confianza.' }] },
+  { id: 's3', titulo: 'Cierre', sit: 'Última situación del caso.', t: 90, crit: 'Cerrar con parte y lecciones.', op: [
+    { id: 'a', txt: 'Hacer el parte y registrar lecciones', q: 2, fb: 'Acertado.' }, { id: 'b', txt: 'No informar', q: 0, fb: 'El mando queda sin información.' }] }] };
+function editor() {
+  cab('✏ Editor de casos'); panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:6px', 'Cree casos propios en formato JSON. Pulse «Cargar plantilla» para ver un ejemplo completo con todas las opciones. Al guardar se valida el caso y aparece en el menú para todos los oficiales.'));
+  const nom = el('div', 'font-size:12px;color:#fbbf24;margin:4px 0'); nom.id = 'caso-ed-sel'; nom.textContent = 'Caso nuevo'; panel.appendChild(nom);
+  const ta = el('textarea', 'width:100%;height:260px;background:#020617;color:#a7f3d0;border:1px solid #475569;font-family:monospace;font-size:11px;box-sizing:border-box'); ta.id = 'caso-ed-json'; ta.placeholder = '{ "nombre": "...", "aud": "BASE", "nodos": [ ... ] }'; panel.appendChild(ta);
+  const m = el('div', 'min-height:18px;margin:4px 0;color:#fca5a5'); m.id = 'caso-ed-msg'; panel.appendChild(m);
+  let idEdit = ''; const msg = (t, ok) => { m.textContent = t; m.style.color = ok ? '#86efac' : '#fca5a5'; };
+  panel.appendChild(btn('📄 Cargar plantilla', () => { ta.value = JSON.stringify(PLANTILLA_CASO, null, 1); idEdit = ''; nom.textContent = 'Caso nuevo (desde plantilla)'; msg('', true); })).id = 'caso-ed-plantilla';
+  panel.appendChild(btn('💾 Guardar caso', async () => { let c; try { c = JSON.parse(ta.value); } catch (e) { return msg('El JSON no es válido: ' + String(e.message).slice(0, 90), false); } try { const r = await api('DC_CASO_GUARDAR', { id: idEdit, caso: c }); if (r.status !== 'success') return msg(r.message || 'Error', false); idEdit = r.id; msg('Caso guardado (' + r.nodos + ' situaciones). Ya está en el menú.', true); nom.textContent = 'Editando: ' + c.nombre; recargar(); } catch (_) { msg('No se pudo conectar.', false); } }, 'background:#15803d')).id = 'caso-ed-guardar';
+  panel.appendChild(btn('← Volver al menú', () => menu(true)));
+  const ls = el('div', 'margin-top:10px'); ls.id = 'caso-ed-lista'; panel.appendChild(ls);
+  async function recargar() { try { const r = await api('DC_CASOS'); if (r.status !== 'success' || !panel) return; aplicarCustom(r.casos); ls.textContent = ''; ls.appendChild(el('b', '', 'Casos creados por el Administrador')); if (!r.casos.length) ls.appendChild(el('div', 'color:#94a3b8', 'Todavía no hay casos propios.'));
+    r.casos.forEach(c => { const f = el('div', 'border-bottom:1px solid #1e293b;padding:4px 0'); f.className = 'caso-ed-fila'; f.appendChild(el('span', '', c.nombre + ' · ' + c.nodos.length + ' situaciones · ' + c.aud + ' '));
+      f.appendChild(btn('Editar', () => { const x = JSON.parse(JSON.stringify(c)); delete x.id; delete x.custom; ta.value = JSON.stringify(x, null, 1); idEdit = c.id; nom.textContent = 'Editando: ' + c.nombre; msg('', true); }, 'font-size:11px;padding:2px 8px'));
+      f.appendChild(btn('Probar', () => intro(escPorId(c.id) || c), 'font-size:11px;padding:2px 8px'));
+      f.appendChild(btn('Borrar', async () => { if (!confirm('¿Borrar el caso «' + c.nombre + '»? Los intentos ya hechos se conservan.')) return; try { const z = await api('DC_CASO_BORRAR', { id: c.id }); msg(z.status === 'success' ? 'Caso borrado.' : (z.message || 'Error'), z.status === 'success'); if (z.status === 'success') { if (idEdit === c.id) idEdit = ''; recargar(); } } catch (_) { msg('No se pudo conectar.', false); } }, 'font-size:11px;padding:2px 8px'));
+      ls.appendChild(f); }); } catch (_) {} }
+  recargar();
+}
 /* ---- Historial y resultados ---- */
 const nomEsc = id => { const e = escPorId(id); return e ? e.nombre : id; };
 function tabla(lista, conNombre) {
@@ -9955,8 +9984,8 @@ function tabla(lista, conNombre) {
     const td = el('td', 'padding:3px;border-bottom:1px solid #1e293b'), vb = btn('Ver', () => { const nx = r.nextSibling; if (nx && nx.className === 'caso-det') { nx.remove(); return; } const dr = el('tr'); dr.className = 'caso-det'; const dc = el('td', 'padding:6px;background:#111c33'); dc.colSpan = conNombre ? 9 : 8; x.decisiones.forEach((d, k) => { const nd = (escPorId(x.escenario) || { nodos: [] }).nodos.find(q => q.id === d.n), op = nd && nd.op.find(q => q.id === d.o); dc.appendChild(el('div', 'margin:3px 0;border-left:3px solid ' + QCOL[d.q] + ';padding-left:6px', (k + 1) + '. ' + (nd ? nd.titulo : d.n) + ' · ' + QTXT[d.q] + (d.to ? ' · tiempo agotado' : ' · ' + d.t + ' s') + (op ? ' — ' + op.txt : ''))); dc.appendChild(el('div', 'color:#94a3b8;margin:0 0 4px 10px', 'Justificación: ' + d.j)); }); dr.appendChild(dc); r.after(dr); }, 'padding:1px 7px;font-size:11px'); td.appendChild(vb); r.appendChild(td); t.appendChild(r); });
   return t;
 }
-function misIntentos() { cab('📋 Mis intentos'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', menu)); api('DC_MIS').then(r => { b.textContent = ''; if (r.status !== 'success' || !(r.intentos || []).length) { b.textContent = 'Todavía no hizo ningún intento.'; return; } misCache = r.intentos; b.appendChild(tabla(r.intentos, false)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
-function todos() { cab('👥 Resultados del teatro'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', menu)); api('DC_TODOS').then(r => { b.textContent = ''; if (r.status !== 'success') { b.textContent = r.message || 'Error'; return; } if (!r.intentos.length) { b.textContent = 'Todavía no hay intentos registrados.'; return; } b.appendChild(tabla(r.intentos, true)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
+function misIntentos() { cab('📋 Mis intentos'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', () => menu())); api('DC_MIS').then(r => { b.textContent = ''; if (r.status !== 'success' || !(r.intentos || []).length) { b.textContent = 'Todavía no hizo ningún intento.'; return; } misCache = r.intentos; b.appendChild(tabla(r.intentos, false)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
+function todos() { cab('👥 Resultados del teatro'); const b = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(b); panel.appendChild(btn('← Volver', () => menu())); api('DC_TODOS').then(r => { b.textContent = ''; if (r.status !== 'success') { b.textContent = r.message || 'Error'; return; } if (!r.intentos.length) { b.textContent = 'Todavía no hay intentos registrados.'; return; } b.appendChild(tabla(r.intentos, true)); }).catch(() => { b.textContent = 'No se pudo conectar.'; }); }
 /* ---- Boton y ciclo ---- */
 function boton() {
   if (!hab()) { const x = $('btn-caso'); if (x) x.remove(); return; }
