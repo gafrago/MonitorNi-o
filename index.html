@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwIisIi0VRTvfBZ5GDa3gpSbRJBKyAIDsLnolBTeCBVRyPs4eR37Z5imPoUEpSwvl6WVg/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbzk-QLg8X5PwAx_4xY7DDRJFwU0Gtj4Lt5JIPOj11VJH_m6akDAUyxCfx5Lm6GcfBf6rA/exec";
 
 
 ;
@@ -9891,10 +9891,17 @@ const GVARS = [
 ];
 const varsDe = e => GVARS.concat((e && e.vars) || []);
 const varPorFlag = (e, f) => varsDe(e).find(v => v.f === f) || null;
-function varElegir(e) { if (Math.random() < 0.25) return null; const l = varsDe(e); return l[Math.floor(Math.random() * l.length)]; }
-const varDeFlags = (e, has) => varsDe(e).find(v => has(v.f)) || null;
-const tmul = (e, has) => { const v = varDeFlags(e, has); return v && v.tm ? v.tm : 1; };
-function extras(e, idx, has) { const v = varDeFlags(e, has); if (!v || !v.txt || v.generica === false || (e.vars || []).indexOf(v) >= 0) return []; const n = e.nodos.length; return (idx === 1 || idx === Math.max(1, n - 2)) ? [v.txt] : []; }
+const NIVELES = [['B', 'Básico', 1.5, 'NIV_B'], ['I', 'Intermedio', 1, ''], ['A', 'Avanzado', 0.65, 'NIV_A']];
+const NIV_DESC = { B: 'Más tiempo, sin imprevistos, sin informes falsos y con el criterio a la vista como ayuda.', I: 'Tiempo normal y, casi siempre, un imprevisto.', A: 'Menos tiempo (65 %), dos imprevistos a la vez y un mensaje dudoso extra en cada situación.' };
+let nivelDif = 'I';
+const nivDeFlags = has => has('NIV_B') ? 'B' : has('NIV_A') ? 'A' : 'I';
+const nivNombre = k => (NIVELES.find(x => x[0] === k) || NIVELES[1])[1];
+function varElegir(e, niv) { niv = niv || 'I'; if (niv === 'B') return []; const l = varsDe(e).slice(), out = [], n = niv === 'A' ? 2 : (Math.random() < 0.25 ? 0 : 1); for (let q = 0; q < n && l.length; q++) out.push(l.splice(Math.floor(Math.random() * l.length), 1)[0]); return out; }
+const varsActivas = (e, has) => varsDe(e).filter(v => has(v.f));
+const tmul = (e, has) => varsActivas(e, has).reduce((m, v) => m * (v.tm || 1), 1) * NIVELES.find(x => x[0] === nivDeFlags(has))[2];
+function extras(e, idx, has) { const n = e.nodos.length; if (!(idx === 1 || idx === Math.max(1, n - 2))) return []; return varsActivas(e, has).filter(v => v.txt && v.generica !== false && (e.vars || []).indexOf(v) < 0).map(v => v.txt); }
+function prepN(e, niv) { if (!e || !niv || niv === 'I') return e; const c = JSON.parse(JSON.stringify(e)); c.nodos.forEach((n, q) => { n.info = n.info || []; if (niv === 'B') n.info = n.info.filter(x => x.f); else if (q >= 1) n.info.push({ txt: 'Mensaje sin firma ni hora: "la situación es peor de lo que informan".', f: false }); }); return c; }
+const nombresVar = (e, lista) => lista.map(f => (varPorFlag(e, f) || { nombre: f }).nombre).join(' + ');
 /* ---- Casos con datos reales ---- */
 ESC.push(
 { id: 'CRECIDA_VIVO', aud: 'BASE', nombre: 'Crecida: con los niveles de hoy', dur: '15-20 min', vars: [{ f: 'V_CRESTA', nombre: 'Adelanto de la cresta', generica: false }],
@@ -9941,6 +9948,184 @@ ESC.push(
   O('c', 'Comprometer todos los medios sin autorización del escalón superior.', 0, [-2, -2, -1, -2], 'Se deja a la base sin capacidad y sin respaldo.')])
 ]}
 );
+/* ---- Casos nuevos (ficticios): hidrica, base, mando, personal y combate ---- */
+AUDS.splice(AUDS.length - 1, 0, ['PERSONAL', 'Conducción de personal'], ['COMBATE', 'Combate aéreo y terrestre (casos ficticios)']);
+const DQ = { 2: [2, 2, 1, 2], 1: [1, 0, 0, -1], 0: [-2, -2, -1, -2] };
+const FQ = { 2: 'Acertado.', 1: 'Aceptable, pero hay una opción mejor.', 0: 'Poco acertado: genera un riesgo mayor.' };
+const K = (id, titulo, sit, t, crit, ops, info) => N(id, titulo, sit, t, crit, ops.map((x, i) => O('abc'[i], x[0], x[1], x[3] || DQ[x[1]], x[2] || FQ[x[1]])), info ? { info: info } : {});
+const C = (id, aud, nombre, intro, nodos) => ({ id: id, aud: aud, nombre: nombre, dur: '10-15 min', intro: intro, nodos: nodos });
+ESC.push(
+C('HIDR_EVAC', 'BASE', 'Evacuación de un barrio con apoyo de la base', 'Defensa Civil pide apoyo a la base durante una crecida. Usted es el Jefe de Operaciones. Los datos son ficticios.', [
+ K('e1', 'Pedido de apoyo', 'Defensa Civil informa que el agua llega a un barrio a 3 km y pide un camión y diez efectivos para evacuar familias. La base tiene tres camiones y debe mantener la guardia.', 90, 'Se atiende el pedido con lo que no compromete la capacidad mínima de la base, con una solicitud formal y un responsable designado.', [
+  ['Enviar un camión y personal voluntario sin comprometer la guardia, pedir la solicitud por escrito y designar un jefe de comisión.', 2, 'Acertado: se apoya sin dejar a la base sin capacidad y con respaldo formal.'],
+  ['Negarse porque la evacuación no es misión de la base.', 1, 'Protege la capacidad pero descuida el apoyo a la comunidad.'],
+  ['Enviar los tres camiones y todo el personal disponible.', 0, 'Deja a la base sin capacidad ni guardia.']]),
+ K('e2', 'Seguridad de la comisión', 'La comisión llega al barrio: el agua sube, las calles son angostas y algunas familias no quieren dejar sus casas.', 90, 'Se fijan punto de reunión, hora de retiro y comunicación; no se fuerza a nadie: se informa, se convence y se registra.', [
+  ['Fijar punto de reunión y hora límite de regreso, mantener contacto por radio cada 30 minutos, convencer sin forzar y registrar a quienes se niegan.', 2],
+  ['Obligar a salir a quienes se resisten.', 0, 'Usar la fuerza no corresponde y genera conflicto.'],
+  ['Retirarse apenas hay resistencia, sin informar.', 1, 'Evita el conflicto, pero deja gente en riesgo sin avisar a nadie.']]),
+ K('e3', 'Rumor de rotura', 'Un vecino grita que se rompió el terraplén cercano y que en una hora llega una ola de agua. Hay pánico.', 60, 'Ante un rumor se mide, se informa al mando y se protege a la gente sin sembrar más pánico.', [
+  ['Verificar el nivel con la medición propia y con el mando, acelerar la evacuación en orden y mantener libre la ruta de salida.', 2],
+  ['Abandonar el lugar de inmediato, dejando a las familias.', 0, 'El pánico del jefe se contagia y deja gente sin ayuda.'],
+  ['Ignorar el aviso y continuar igual.', 1, 'No se confirma ni se descarta un riesgo posible.']], [{ txt: 'Un vecino dice que se rompió el terraplén.', f: false }, { txt: 'El jefe de comisión ve subir el agua 5 cm en 15 minutos.', f: true }]),
+ K('e4', 'Cierre y parte', 'Terminada la evacuación, el jefe de la comisión debe informar.', 60, 'Se informa con datos: cuántas personas, a dónde, qué falta y qué riesgo queda.', [
+  ['Hacer un parte escrito con cantidad de personas, destino, novedades y pendientes para el Jefe de Operaciones y Defensa Civil.', 2],
+  ['Avisar de palabra que todo salió bien.', 1],
+  ['No informar porque la responsable es Defensa Civil.', 0]])]),
+C('HIDR_DERR', 'BASE', 'Derrame de combustible con el agua en el predio', 'Con la crecida dentro del predio aparece un derrame cerca del depósito de combustible. Los datos son ficticios.', [
+ K('d1', 'Detección', 'Con agua en el predio se ve una mancha con olor a combustible cerca del depósito. Un grupo electrógeno funciona a 20 metros.', 60, 'Primero la seguridad: se eliminan fuentes de ignición y se aísla; recién después se contiene.', [
+  ['Apagar el grupo si es seguro, prohibir fuentes de ignición, aislar la zona y avisar a bomberos.', 2],
+  ['Taparla con tierra y seguir trabajando.', 1, 'Tapar no elimina el riesgo de ignición ni la contaminación.'],
+  ['Acercar personal a medir sin aislar la zona.', 0, 'Expone al personal a un riesgo de incendio.']]),
+ K('d2', 'Contención', 'El agua arrastra la mancha hacia las viviendas del personal.', 90, 'Se contiene aguas abajo con medios adecuados y se avisa a quienes pueden verse afectados y a la autoridad ambiental.', [
+  ['Colocar barreras absorbentes aguas abajo, avisar a las familias y a la autoridad ambiental.', 2],
+  ['Dispersar la mancha con detergente.', 0, 'Dispersar no elimina el contaminante y agrava el daño ambiental.'],
+  ['Avisar solo a las familias.', 1, 'Informa, pero no contiene ni da aviso a la autoridad.']]),
+ K('d3', 'Cantidad derramada', 'Hay que informar cuánto se derramó.', 60, 'Se reporta la cifra verificada, no la rumoreada.', [
+  ['Usar la medición del encargado del tanque y reportar esa cifra a la autoridad.', 2],
+  ['Reportar la cifra más alta del rumor por precaución.', 1, 'Exagerar distorsiona la respuesta.'],
+  ['No reportar hasta saber el origen.', 0, 'Demorar el aviso viola el deber de informar.']], [{ txt: 'Una persona dice que se pierden miles de litros.', f: false }, { txt: 'El encargado midió el tanque: faltan unos 200 litros.', f: true }]),
+ K('d4', 'Normalizar', 'Controlado el derrame, hay presión por volver a la normalidad.', 90, 'Se documenta, se informa y se corrige la causa antes de normalizar.', [
+  ['Documentar lo ocurrido, informar a la autoridad y revisar el procedimiento de almacenamiento antes de normalizar.', 2],
+  ['Normalizar y documentar después.', 1],
+  ['Normalizar sin informar para evitar problemas.', 0]])]),
+C('BASE_INTR', 'BASE', 'Intrusión en el perímetro de noche', 'Son las 02:00 y la guardia detecta personas desconocidas junto a la cerca perimetral. Los datos son ficticios.', [
+ K('i1', 'Detección', 'La guardia detecta a dos personas desconocidas cerca de la cerca perimetral.', 60, 'Se observa, se informa y se refuerza; no se actúa solo ni se improvisa.', [
+  ['Informar al jefe de servicio, reforzar la guardia, iluminar y observar sin salir solos.', 2],
+  ['Salir los dos centinelas a interceptarlos.', 0, 'Se abandonan los puestos y se expone al personal.'],
+  ['Esperar a ver si se van.', 1, 'No se informa ni se refuerza.']]),
+ K('i2', 'Ingreso', 'Las personas cortan un alambre y entran unos metros.', 60, 'Se aplican las reglas de uso de la fuerza: voz de alto con apoyo, priorizando detener con seguridad.', [
+  ['Dar la voz de alto con apoyo de la guardia, según las reglas de uso de la fuerza, y avisar a la policía.', 2],
+  ['Disparar al aire para asustarlos.', 0, 'El uso de armas sin criterio genera riesgos y responsabilidad.'],
+  ['Retirarse a la garita y avisar por teléfono sin dar la voz.', 1, 'Se informa, pero se deja avanzar la intrusión.']]),
+ K('i3', 'Informe de un centinela', 'Un centinela dice por radio que vio una tercera persona armada.', 60, 'Se contrasta con otra fuente y se actúa con prudencia, sin escalar por un dato sin confirmar.', [
+  ['Contrastar con la cámara, mantener la prudencia y pedir a la policía que se acerque.', 2],
+  ['Declarar tiroteo y abrir fuego.', 0, 'Escalar sin confirmar puede causar un hecho irreparable.'],
+  ['Ignorar el aviso del centinela.', 1, 'Un aviso se contrasta, no se descarta.']], [{ txt: 'Un centinela dice que vio una tercera persona armada.', f: false }, { txt: 'La cámara muestra solo a dos personas, sin armas visibles.', f: true }]),
+ K('i4', 'Resolución', 'Detenidos los dos, resulta que buscaban chatarra.', 60, 'Se entrega a la autoridad con acta y parte escrito, y se corrige la vulnerabilidad.', [
+  ['Entregarlos a la policía con acta y parte escrito, y reforzar el perímetro.', 2],
+  ['Dejarlos ir con una advertencia.', 1],
+  ['Retenerlos hasta la mañana sin informar.', 0]])]),
+C('BASE_INTOX', 'BASE', 'Intoxicación alimentaria en el comedor', 'Al mediodía varias personas se enferman tras el almuerzo. Hay guardia de vuelo esa tarde. Los datos son ficticios.', [
+ K('x1', 'Primeros casos', 'Diez personas presentan vómitos y dolor abdominal después del almuerzo.', 60, 'Se atiende y se aísla la fuente: se separa a los afectados, se retiene la comida sospechosa y se activa a sanidad.', [
+  ['Activar a sanidad, separar a los afectados, retener muestras y suspender el servicio de comedor.', 2],
+  ['Esperar a ver si aparecen más casos.', 0, 'Se pierde tiempo y la fuente sigue activa.'],
+  ['Atender a los afectados sin retener la comida.', 1, 'Se atiende, pero no se corta la fuente.']]),
+ K('x2', 'Personal de vuelo', 'Entre los afectados hay dos pilotos que debían volar a las 16:00.', 60, 'La aptitud psicofísica manda: los afectados no vuelan hasta el alta médica.', [
+  ['Dar de baja de vuelo a los afectados hasta el alta médica y reorganizar la guardia de vuelo.', 2],
+  ['Dejar volar a los que se sienten bien.', 0, 'Pone en riesgo la seguridad de vuelo.'],
+  ['Cancelar toda la actividad de vuelo.', 1, 'Seguro, pero innecesario y perjudica la misión.']]),
+ K('x3', 'Origen', 'Hay que decidir si cortar el agua de toda la base.', 90, 'Se confirma el origen con datos antes de adoptar medidas que afectan a todos.', [
+  ['Confirmar con sanidad y el comedor, y analizar la comida común a los afectados antes de actuar sobre el agua.', 2],
+  ['Cortar el agua de toda la base de inmediato.', 1, 'Prudente pero costoso sin evidencia.'],
+  ['No tomar ninguna medida hasta tener resultados de laboratorio.', 0, 'Se deja abierta una posible fuente.']], [{ txt: 'Se comenta que el agua del tanque está contaminada.', f: false }, { txt: 'Todos los afectados comieron la ensalada de huevo.', f: true }]),
+ K('x4', 'Resultado', 'El análisis confirma contaminación en la ensalada.', 60, 'Se informa a la superioridad y a la autoridad sanitaria y se corrige el procedimiento.', [
+  ['Informar a la superioridad y a la autoridad sanitaria y revisar el procedimiento del comedor.', 2],
+  ['Cambiar al cocinero sin más.', 1],
+  ['No difundirlo para no alarmar.', 0]])]),
+C('MANDO_COORD', 'MANDO', 'Coordinación con Defensa Civil y el gobierno provincial', 'En una emergencia hídrica varios organismos piden apoyo a la base. Usted conduce la respuesta. Los datos son ficticios.', [
+ K('m1', 'Pedidos simultáneos', 'Defensa Civil, el municipio y un hospital piden apoyo al mismo tiempo. Los medios no alcanzan para todos.', 90, 'Se prioriza con un criterio claro (riesgo para la vida y urgencia) y se decide en la instancia de coordinación, no por quien insiste más.', [
+  ['Priorizar por riesgo para la vida, registrar los pedidos y coordinar la respuesta en la mesa de crisis.', 2],
+  ['Atender al que llamó primero.', 1, 'El orden de llamada no mide la urgencia.'],
+  ['Atender al municipio por estar más cerca.', 0, 'La cercanía no es un criterio de riesgo.']]),
+ K('m2', 'Superposición', 'La base y la policía están trabajando en la misma zona sin coordinar.', 90, 'Se designa un enlace en la mesa de crisis y se reparten sectores.', [
+  ['Designar un oficial de enlace en la mesa de crisis y repartir sectores de trabajo.', 2],
+  ['Seguir trabajando cada uno por su lado.', 0, 'Se duplican esfuerzos y se generan riesgos.'],
+  ['Retirarse de la zona.', 1, 'Evita la superposición, pero abandona la tarea.']]),
+ K('m3', 'Información pública', 'Un funcionario pide que la base difunda los niveles del río en redes sociales.', 60, 'La información pública sale del organismo oficial; la base difunde solo lo autorizado.', [
+  ['Remitir a la fuente oficial y difundir solo lo que esté autorizado.', 2],
+  ['Difundir los datos que tenga la base.', 1, 'Puede contradecir la fuente oficial.'],
+  ['Negarse sin dar explicaciones.', 0, 'Rompe la coordinación.']]),
+ K('m4', 'Informe final', 'Pasada la emergencia hay que elevar el informe.', 60, 'El informe cuenta lo que pasó, qué recursos se usaron, qué se aprendió y qué se propone.', [
+  ['Elevar un informe con cronología, recursos usados, lecciones y propuestas, y hacer una reunión de revisión.', 2],
+  ['Elevar un parte breve.', 1],
+  ['No hacer informe.', 0]])]),
+C('PERS_TURNOS', 'PERSONAL', 'Conflicto por los turnos entre suboficiales', 'Durante una emergencia larga dos suboficiales discuten por los turnos. Usted es su jefe directo. Los datos son ficticios.', [
+ K('t1', 'La discusión', 'Dos suboficiales discuten: uno dice que lleva más noches que el otro.', 90, 'Se escucha a ambos, se aplican criterios objetivos y transparentes y se informa a todos.', [
+  ['Escucharlos por separado, revisar el registro de turnos y aplicar una rotación igual para todos.', 2],
+  ['Ordenarles que se callen y mantener los turnos.', 1, 'Corta la discusión pero no resuelve el problema.'],
+  ['Darle la razón al más antiguo.', 0, 'La antigüedad no resuelve una disputa de turnos.']]),
+ K('t2', 'La conducta', 'Uno de ellos responde mal delante del personal.', 90, 'La conducta se corrige en privado, con claridad y con registro.', [
+  ['Hablar con él en privado, dejar claro lo que se espera y registrarlo.', 2],
+  ['Sancionarlo frente a todos.', 0, 'Humillar en público daña la autoridad y el clima.'],
+  ['Ignorarlo para no agravar.', 1, 'No se corrige la conducta.']]),
+ K('t3', 'El rumor', 'Se comenta que usted favorece a un grupo en los turnos.', 60, 'Un rumor sobre equidad se responde con transparencia.', [
+  ['Mostrar el registro de turnos y explicar el criterio en una reunión con todos.', 2],
+  ['Ignorar el rumor.', 1],
+  ['Cambiar los turnos solo para quedar bien con todos.', 0, 'Decidir por popularidad debilita la conducción.']], [{ txt: 'Se comenta que usted favorece a un grupo.', f: false }, { txt: 'El registro muestra turnos parejos en las últimas semanas.', f: true }]),
+ K('t4', 'La calificación', 'Se debe calificar a ambos suboficiales.', 90, 'La calificación se basa en hechos observados y documentados durante el período, no en el conflicto.', [
+  ['Calificar con hechos observados y documentados del período, según el reglamento.', 2],
+  ['Bajar la nota al que discutió.', 0, 'Sanciona por una disputa y no por el desempeño.'],
+  ['Poner la misma nota a todos sin analizar.', 1, 'Evita el problema pero no es justo.']])]),
+C('PERS_DESGASTE', 'PERSONAL', 'Desgaste de un soldado voluntario en la emergencia', 'Tras semanas de emergencia, un soldado voluntario rinde cada vez menos. Los datos son ficticios.', [
+ K('s1', 'Señales', 'Un soldado voluntario muestra cansancio y bajo rendimiento después de tres semanas de emergencia.', 90, 'Se trata con cuidado: se conversa, se ajusta la carga y se deriva si hace falta; no se castiga el cansancio.', [
+  ['Hablar con él en privado, ajustar su carga y sus turnos, y derivarlo a sanidad si lo necesita.', 2],
+  ['Mantenerlo igual porque todos están cansados.', 0, 'El desgaste acumulado aumenta el riesgo de errores y accidentes.'],
+  ['Retirarlo del grupo sin hablar con él.', 1, 'Lo aparta sin escucharlo.']]),
+ K('s2', 'Quiere irse', 'El soldado dice que ya no puede más y quiere irse.', 90, 'Se escucha, se da un descanso y se decide con el mando, recordando el compromiso asumido.', [
+  ['Escucharlo, darle un descanso y decidir con el mando cómo seguir.', 2],
+  ['Convencerlo de que aguante.', 1],
+  ['Darlo de baja de inmediato sin consultar.', 0, 'Una baja se decide con el mando y con criterio.']]),
+ K('s3', 'Ausencia', 'Se comenta que el soldado se fue sin permiso.', 60, 'Antes de sancionar o dar parte se verifica el hecho.', [
+  ['Verificar su paradero antes de sancionar o dar parte.', 2],
+  ['Dar parte de ausencia sin verificar.', 0, 'Una sanción sin verificar es injusta.'],
+  ['Esperar a que vuelva.', 1]], [{ txt: 'Dicen que el soldado se fue sin permiso.', f: false }, { txt: 'El soldado estaba en la enfermería.', f: true }]),
+ K('s4', 'Reasignar', 'Hay que reasignar las tareas del soldado.', 60, 'La carga se reparte con criterio y se revisan los turnos de todos.', [
+  ['Redistribuir con criterio, informar al grupo y revisar los turnos de todos.', 2],
+  ['Cargarlas a un solo compañero.', 0, 'Traslada el desgaste a otra persona.'],
+  ['Dejar las tareas sin cubrir.', 1]])]),
+C('COMB_DRON', 'COMBATE', 'Alerta por aeronaves no tripuladas sobre la base', 'Caso ficticio de defensa de una base. Objetos pequeños y lentos se acercan. Usted es el Jefe de Operaciones y decide a nivel de conducción.', [
+ K('c1', 'Detección', 'El radar detecta objetos pequeños y lentos que se acercan a la base desde el sur. No hay identificación.', 60, 'Se eleva la alerta, se informa a la defensa aérea y se verifica antes de actuar: la identificación precede al uso de la fuerza.', [
+  ['Elevar el estado de alerta, informar al centro de defensa aérea, dispersar los medios y verificar la identificación.', 2],
+  ['Esperar a que se acerquen para ver qué son.', 0, 'Se pierde el tiempo de reacción.'],
+  ['Informar sin tomar medidas de protección.', 1, 'Se informa, pero la base queda expuesta.']]),
+ K('c2', 'Sobrevuelo', 'Los objetos sobrevuelan la base y filman. No atacan, pero hay medios en la plataforma.', 90, 'Se protege lo sensible, se limita la emisión de información y se actúa según las reglas de empeñamiento.', [
+  ['Cubrir o dispersar los medios sensibles, restringir emisiones, registrar el evento y actuar según las reglas de empeñamiento.', 2],
+  ['Ignorarlos porque no atacan.', 0, 'La recolección de información ya es una amenaza.'],
+  ['Esperar instrucciones sin tomar medidas.', 1, 'Esperar sin medidas deja la base expuesta.']]),
+ K('c3', 'Cantidad de objetos', 'Hay que reportar al comando cuántos objetos hay.', 60, 'Se contrastan al menos dos fuentes antes de reportar una cifra.', [
+  ['Contrastar con la observación visual y otra fuente antes de reportar la cifra.', 2],
+  ['Reportar la cifra más alta para estar del lado seguro.', 1, 'Una cifra inflada distorsiona la decisión del comando.'],
+  ['Descartar el radar y reportar solo lo que se ve.', 0, 'Se descarta una fuente sin verificar.']], [{ txt: 'El radar muestra 12 objetos.', f: false }, { txt: 'La observación visual cuenta cuatro.', f: true }]),
+ K('c4', 'Informe', 'Los objetos se retiran. El mando pide un informe.', 90, 'El informe incluye cronología, trayectorias, medidas tomadas y propuestas de mejora.', [
+  ['Hacer un informe con cronología, trayectorias, medidas y lecciones, y proponer mejorar la detección.', 2],
+  ['Hacer un informe verbal.', 1],
+  ['No informar.', 0]])]),
+C('COMB_CAS', 'COMBATE', 'Apoyo aéreo cercano: evitar el fuego amigo', 'Caso ficticio. Una fracción terrestre pide apoyo aéreo cercano. Usted coordina el apoyo desde el puesto de comando.', [
+ K('a1', 'El pedido', 'Una fracción terrestre pide apoyo aéreo contra una posición enemiga ficticia. La aeronave está cerca y espera instrucciones.', 60, 'Sin posición propia y del objetivo confirmadas y autenticadas no se autoriza.', [
+  ['Confirmar con la fracción su posición, la del objetivo y la autenticación antes de autorizar.', 2],
+  ['Autorizar con la posición que dio la fracción, sin autenticar.', 0, 'Se arriesga el fuego amigo.'],
+  ['Rechazar el pedido sin explicar.', 1, 'Evita el riesgo pero deja sin apoyo a la fracción.']]),
+ K('a2', 'Duda en la pasada', 'El piloto ve tropas amigas cerca de la posición que dio la fracción.', 30, 'Ante la duda se aborta y se vuelve a confirmar.', [
+  ['Abortar la pasada, pedir confirmación de posiciones y que la fracción marque la propia.', 2],
+  ['Continuar porque la fracción lo pidió.', 0, 'Una orden no vale más que una duda sobre fuego amigo.'],
+  ['Abortar sin comunicar el motivo.', 1, 'Se evita el riesgo, pero se pierde coordinación.']]),
+ K('a3', 'Mensaje sin autenticar', 'Llega un mensaje urgente por radio pidiendo atacar de inmediato.', 30, 'Solo se responde a la marca y a la autenticación acordadas.', [
+  ['Responder solo a la marca y la autenticación acordadas.', 2],
+  ['Responder al mensaje porque es urgente.', 0, 'Una urgencia no reemplaza la autenticación.'],
+  ['Pedir que repitan el mensaje sin más.', 1]], [{ txt: 'Mensaje por radio sin autenticar: "ataquen ahora".', f: false }, { txt: 'La fracción marcó su posición con panel y humo acordados.', f: true }]),
+ K('a4', 'Después del apoyo', 'Hay dudas sobre posibles daños a civiles.', 60, 'Se informa de inmediato, se evalúan los daños y se preservan los registros.', [
+  ['Informar de inmediato al comando, registrar la evaluación de daños y preservar los datos de la misión.', 2],
+  ['Informar solo si lo preguntan.', 0, 'Ocultar o demorar viola el deber de informar.'],
+  ['Esperar a tener certeza para informar.', 1]])]),
+C('COMB_CONV', 'COMBATE', 'Convoy terrestre: contacto en la ruta', 'Caso ficticio. Usted es jefe de un convoy de cuatro vehículos.', [
+ K('v1', 'El contacto', 'El convoy recibe disparos desde un costado del camino. No hay bajas todavía.', 30, 'Se sale de la zona de fuego, se informa y se conserva la capacidad de reacción; no se improvisa un contraataque.', [
+  ['Ordenar continuar en movimiento para salir de la zona, responder solo según las reglas y reportar el contacto.', 2],
+  ['Detener el convoy y bajar a todos a combatir.', 0, 'Expone a todos en la peor posición.'],
+  ['Detener el convoy y esperar instrucciones.', 1, 'Se informa, pero se queda en la zona de fuego.']]),
+ K('v2', 'Vehículo inmovilizado', 'Un vehículo queda inmovilizado y hay un herido.', 45, 'Se protege, se rescata al herido y se reporta la ubicación; nadie queda solo.', [
+  ['Cubrir el vehículo, pasar al herido a otro vehículo y reportar la ubicación.', 2],
+  ['Abandonar el vehículo y al herido.', 0, 'Se abandona a una persona.'],
+  ['Esperar al apoyo sin moverlo.', 1, 'Expone al herido y al personal.']]),
+ K('v3', 'Información incierta', 'Un conductor dice que ve más hostiles adelante; el observador solo ve humo lejano.', 45, 'Se decide con información confirmada y se pide reconocimiento.', [
+  ['Mantener la observación, pedir reconocimiento y decidir con información confirmada.', 2],
+  ['Cambiar de ruta de inmediato sin informar.', 1, 'Reacciona al rumor sin coordinar.'],
+  ['Avanzar sin ajustar nada.', 0, 'Ignora un posible peligro.']], [{ txt: 'Un conductor dice que ve más hostiles adelante.', f: false }, { txt: 'El observador ve humo a 2 km, sin movimientos.', f: true }]),
+ K('v4', 'Llegada', 'El convoy llega a destino con un herido.', 60, 'Se entrega al herido, se hace el parte y se revisa brevemente lo ocurrido.', [
+  ['Entregar al herido, hacer el parte y reunir al personal para una breve revisión.', 2],
+  ['Descansar e informar mañana.', 1],
+  ['No informar para evitar problemas.', 0]])])
+);
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
@@ -9979,21 +10164,25 @@ function aplicarCustom(lista) { for (let i = ESC.length - 1; i >= 0; i--) if (ES
 async function menu(sinCarga) {
   S = null; cab('🧭 Casos de decisión');
   panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Entrenamiento de decisiones. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
+  { const fn = el('div', 'margin:6px 0;padding:6px 8px;border:1px solid #334155;border-radius:8px;background:#0f1b30'); fn.appendChild(el('b', '', 'Nivel de dificultad: ')); const sn = el('select', 'background:#1e293b;color:#fff;padding:3px 6px'); sn.id = 'caso-nivel'; NIVELES.forEach(x => { const o = el('option', '', x[1]); o.value = x[0]; if (x[0] === nivelDif) o.selected = true; sn.appendChild(o); }); const dn = el('div', 'font-size:12px;color:#94a3b8;margin-top:4px', NIV_DESC[nivelDif]); dn.id = 'caso-nivel-desc'; sn.onchange = () => { nivelDif = sn.value; dn.textContent = NIV_DESC[nivelDif]; }; fn.appendChild(sn); fn.appendChild(dn); panel.appendChild(fn); }
   AUDS.forEach(a => { panel.appendChild(el('div', 'margin:10px 0 2px;font-weight:bold;color:#fbbf24;text-transform:uppercase;font-size:12px', a[1])); ESC.filter(e => e.aud === a[0]).forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
-    const mejor = misCache.filter(x => x.escenario === e.id).reduce((m, x) => Math.max(m, x.puntaje), -1); if (mejor >= 0) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejor + ' / 100'));
+    const mejN = NIVELES.map(nv => [nv[1], misCache.filter(x => x.escenario === e.id && (x.nivel || 'I') === nv[0]).reduce((m, x) => Math.max(m, x.puntaje), -1)]).filter(x => x[1] >= 0); if (mejN.length) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejN.map(x => x[0] + ' ' + x[1]).join(' · ') + ' / 100'));
     const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
   const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; pie.appendChild(btn('👥 Sala con instructor', () => salaEntrar(true))).id = 'caso-sala-btn'; } panel.appendChild(pie);
   salaBannerMenu();
   if (sinCarga) return;
-  try { const r = await api('DC_MIS'); if (r.status === 'success') misCache = r.intentos || []; } catch (_) {}
-  try { const r = await api('DC_CASOS'); if (r.status === 'success' && panel && !S) { const antes = ESC.filter(e => e.custom).map(e => e.id + e.nombre).join(); aplicarCustom(r.casos); if (ESC.filter(e => e.custom).map(e => e.id + e.nombre).join() !== antes) menu(true); } } catch (_) {}
+  let cambio = false;
+  try { const r = await api('DC_MIS'); if (r.status === 'success') { const nu = r.intentos || []; cambio = nu.map(x => x.id).join() !== misCache.map(x => x.id).join(); misCache = nu; } } catch (_) {}
+  try { const r = await api('DC_CASOS'); if (r.status === 'success' && panel && !S) { const antes = ESC.filter(e => e.custom).map(e => e.id + e.nombre).join(); aplicarCustom(r.casos); if (ESC.filter(e => e.custom).map(e => e.id + e.nombre).join() !== antes) { menu(true); return; } } } catch (_) {}
+  if (cambio && panel && !S) menu(true);
 }
 function intro(e0) {
   const e = prep(e0); cab(e.nombre); panel.appendChild(el('p', 'line-height:1.5', e.intro));
   const l = el('ul', 'color:#cbd5e1;line-height:1.5'); ['Cada situación tiene tiempo limitado; la barra le muestra cuánto queda.', 'Elija una opción y escriba en pocas palabras por qué. La justificación queda registrada para su instructor.', 'Si el tiempo se agota se aplica la peor opción: no decidir también es una decisión.', 'Algunos datos pueden ser falsos o inexactos. Al terminar cada situación se le dice cuáles.'].forEach(t => l.appendChild(el('li', '', t))); panel.appendChild(l);
-  panel.appendChild(btn('▶ Empezar', () => iniciar(e), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', () => menu()));
+  panel.appendChild(el('div', 'margin:6px 0;font-size:13px;color:#7dd3fc', 'Nivel ' + nivNombre(nivelDif) + ': ' + NIV_DESC[nivelDif]));
+  panel.appendChild(btn('▶ Empezar', () => iniciar(e0), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', () => menu()));
 }
-function iniciar(e0) { const e = prep(e0), vf = (window.aresCaso && window.aresCaso._vf !== undefined) ? varPorFlag(e, window.aresCaso._vf) : varElegir(e); S = { esc: e, i: -1, flags: {}, dec: [], inicio: Date.now(), timer: null, vf: vf }; if (vf) S.flags[vf.f] = true; S.i = siguiente(e, -1, S.flags); nodo(); }
+function iniciar(e0) { const e = prepN(prep(e0), nivelDif), h = window.aresCaso && window.aresCaso._vf, vfs = h !== undefined ? (h ? [varPorFlag(e, h)].filter(Boolean) : []) : varElegir(e, nivelDif); S = { esc: e, orig: e0, niv: nivelDif, i: -1, flags: {}, dec: [], inicio: Date.now(), timer: null, vfs: vfs }; vfs.forEach(v => { S.flags[v.f] = true; }); const nf = (NIVELES.find(x => x[0] === nivelDif) || [])[3]; if (nf) S.flags[nf] = true; S.i = siguiente(e, -1, S.flags); nodo(); }
 function mezclar(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }   // el orden de las opciones cambia en cada intento para que no se memorice
 /* ---- Situacion ---- */
 function nodo() {
@@ -10004,6 +10193,7 @@ function nodo() {
   panel.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); panel.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
   n.agrega.forEach(a => { if ((a.si && S.flags[a.si]) || (a.no && !S.flags[a.no])) panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
   extras(S.esc, S.i, f => S.flags[f]).forEach(t => panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fbbf24;font-weight:bold', t)));
+  if (S.niv === 'B') panel.appendChild(el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #38bdf8;background:#0b2239;font-size:13px', 'Ayuda (nivel Básico): ' + n.crit));
   if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); panel.appendChild(bx); }
   panel.appendChild(el('div', 'margin-top:8px;font-weight:bold', '¿Qué decide?'));
   const caja = el('div'); caja.id = 'caso-ops'; mezclar(n.op.slice()).forEach(o => { const l = el('label', 'display:block;border:1px solid #334155;border-radius:8px;padding:8px;margin:5px 0;cursor:pointer;background:#111c33'), r = el('input'); r.type = 'radio'; r.name = 'caso-op'; r.value = o.id; r.style.marginRight = '8px'; r.onchange = () => { S.sel = o.id; caja.querySelectorAll('label').forEach(x => { x.style.borderColor = '#334155'; }); l.style.borderColor = '#38bdf8'; }; l.appendChild(r); l.appendChild(document.createTextNode(o.txt)); caja.appendChild(l); }); panel.appendChild(caja);
@@ -10034,12 +10224,12 @@ async function final() {
   cab('Resultado: ' + S.esc.nombre); parar();
   const g = el('div', 'text-align:center;margin:6px 0'); const nb = el('div', 'font-size:40px;font-weight:bold;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'caso-total'; g.appendChild(nb); g.appendChild(el('div', '', nivel(p.total) + ' · de 100')); if (ant) g.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Intento anterior: ' + ant.puntaje + (p.total > ant.puntaje ? ' (mejoró)' : p.total < ant.puntaje ? ' (bajó)' : ' (igual)'))); panel.appendChild(g);
   DIMS.forEach(d => panel.appendChild(barra(d[1], p[d[0]])));
-  { const vv = el('div', 'font-size:12px;color:#fbbf24;margin:6px 0', S.vf ? 'Imprevisto de este intento: ' + S.vf.nombre + '. No cambia la mejor decisión, pero agrega presión.' : 'Este intento no tuvo imprevisto adicional.'); vv.id = 'caso-variante'; panel.appendChild(vv); }
+  { const vv = el('div', 'font-size:12px;color:#fbbf24;margin:6px 0', 'Nivel: ' + nivNombre(S.niv) + '. ' + (S.vfs.length ? 'Imprevisto de este intento: ' + S.vfs.map(v => v.nombre).join(' + ') + '. No cambia la mejor decisión, pero agrega presión.' : 'Este intento no tuvo imprevisto adicional.')); vv.id = 'caso-variante'; panel.appendChild(vv); }
   const lista = el('div', 'margin-top:10px'); lista.appendChild(el('b', '', 'Sus decisiones'));
   est.dec.forEach((x, k) => { const f = el('div', 'border-left:4px solid ' + QCOL[x.q] + ';padding:4px 8px;margin:6px 0;background:#111c33'); f.appendChild(el('div', 'font-weight:bold', (k + 1) + '. ' + x.n.titulo + ' · ' + QTXT[x.q] + (x.to ? ' · tiempo agotado' : ' · ' + x.t + ' s'))); f.appendChild(el('div', 'font-size:13px', x.o.txt)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Su justificación: ' + x.j)); lista.appendChild(f); }); panel.appendChild(lista);
   const ms = el('div', 'font-size:12px;color:#94a3b8;margin:6px 0', 'Guardando el intento…'); ms.id = 'caso-guardado'; panel.appendChild(ms);
-  const bs = el('div'); bs.appendChild(btn('↻ Repetir el caso', () => iniciar(S ? S.esc : est.esc), 'background:#0369a1')).id = 'caso-repetir'; bs.appendChild(btn('📄 Informe PDF', () => pdf(est))).id = 'caso-pdf'; bs.appendChild(btn('☰ Menú', () => menu())); panel.appendChild(bs);
-  const eid = est.esc.id; try { const r = await api('DC_GUARDAR', { escenario: eid, inicio: est.inicio, duracion: dur, puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com, variante: S && S.vf ? S.vf.f : '', decisiones: est.dec.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }); ms.textContent = r.status === 'success' ? '✔ Intento guardado: su instructor podrá ver sus justificaciones.' : 'No se pudo guardar: ' + (r.message || ''); if (r.status === 'success') misCache.unshift({ escenario: eid, puntaje: p.total }); } catch (_) { ms.textContent = 'No se pudo guardar el intento (sin conexión).'; }
+  const bs = el('div'); bs.appendChild(btn('↻ Repetir el caso', () => iniciar(S && S.orig ? S.orig : est.esc), 'background:#0369a1')).id = 'caso-repetir'; bs.appendChild(btn('📄 Informe PDF', () => pdf(est))).id = 'caso-pdf'; bs.appendChild(btn('☰ Menú', () => menu())); panel.appendChild(bs);
+  const eid = est.esc.id; try { const r = await api('DC_GUARDAR', { escenario: eid, inicio: est.inicio, duracion: dur, puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com, variante: S ? S.vfs.map(v => v.f).join(',') : '', nivel: S ? S.niv : 'I', decisiones: est.dec.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }); ms.textContent = r.status === 'success' ? '✔ Intento guardado: su instructor podrá ver sus justificaciones.' : 'No se pudo guardar: ' + (r.message || ''); if (r.status === 'success') misCache.unshift({ escenario: eid, puntaje: p.total }); } catch (_) { ms.textContent = 'No se pudo guardar el intento (sin conexión).'; }
 }
 const latin = s => String(s === null || s === undefined ? '' : s).replace(/[–—−]/g, '-').replace(/…/g, '...').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[✔✘⏱]/g, '').replace(/[^\u0000-ÿ]/g, '?');
 function pdf(e) {
@@ -10083,7 +10273,7 @@ const nomEsc = id => { const e = escPorId(id); return e ? e.nombre : id; };
 const CALIF = ['Justificación floja', 'Justificación aceptable', 'Justificación sólida'];
 function tabla(lista, conNombre) {
   const t = el('table', 'width:100%;border-collapse:collapse;font-size:12px'), h = el('tr'); (conNombre ? ['Fecha', 'Oficial', 'Caso', 'Puntaje', 'Calidad', 'Seg', 'Mis', 'Rec', 'Com', ''] : ['Fecha', 'Caso', 'Puntaje', 'Calidad', 'Seg', 'Mis', 'Rec', 'Com', '']).forEach(x => h.appendChild(el('th', 'text-align:left;border-bottom:1px solid #475569;padding:3px', x))); h.firstChild.title = ''; t.appendChild(h);
-  lista.forEach(x => { const r = el('tr'); const cel = v => r.appendChild(el('td', 'padding:3px;border-bottom:1px solid #1e293b', v)); cel(fh(x.inicio)); if (conNombre) cel(x.nombre || x.email); cel(nomEsc(x.escenario) + (x.variante ? ' · ' + ((varPorFlag(escPorId(x.escenario), x.variante) || {}).nombre || x.variante) : ''));
+  lista.forEach(x => { const r = el('tr'); const cel = v => r.appendChild(el('td', 'padding:3px;border-bottom:1px solid #1e293b', v)); cel(fh(x.inicio)); if (conNombre) cel(x.nombre || x.email); cel(nomEsc(x.escenario) + ' · ' + nivNombre(x.nivel || 'I') + (x.variante ? ' · ' + nombresVar(escPorId(x.escenario), String(x.variante).split(',')) : ''));
     const dif = x.calidad !== null && x.calidad !== undefined && Math.abs(x.puntaje - x.calidad) > 25; const cp = cel(String(x.puntaje) + (dif ? ' ⚠' : '') + (x.comentario || x.calif !== null && x.calif !== undefined ? ' 💬' : '')); if (dif) cp.title = 'El puntaje informado difiere mucho del índice recalculado en el servidor: revisar.';
     cel(x.calidad === null || x.calidad === undefined ? '-' : String(x.calidad)); cel(String(x.seg)); cel(String(x.mis)); cel(String(x.rec)); cel(String(x.com));
     const td = el('td', 'padding:3px;border-bottom:1px solid #1e293b'), vb = btn('Ver', () => { const nx = r.nextSibling; if (nx && nx.className === 'caso-det') { nx.remove(); return; } const dr = el('tr'); dr.className = 'caso-det'; const dc = el('td', 'padding:6px;background:#111c33'); dc.colSpan = conNombre ? 10 : 9;
@@ -10124,16 +10314,17 @@ function boton() {
   const b = el('button', 'margin-right:6px', '🧭 Casos'); b.id = 'btn-caso'; b.className = 'btn-pdf solo-autenticado'; b.type = 'button'; b.title = 'Casos de decisión: entrenamiento individual'; b.onclick = abrir; ref.parentNode.insertBefore(b, ref);
 }
 setInterval(() => { try { const k = hab() ? sesionActiva.email + '|' + ((window.ARES_TEATRO && window.ARES_TEATRO.id) || '') : ''; if (k !== ultimo) { ultimo = k; misCache = []; cerrar(); } boton(); } catch (_) {} }, 1500);
-window.aresCaso = { _vf: undefined, fijarVar: f => { window.aresCaso._vf = f; }, abrir: abrir, cerrar: cerrar, escenarios: () => ESC, puntuar: puntuar, siguiente: siguiente, peor: peor, escala: f => { escala = Number(f) > 0 ? Number(f) : 1; }, estado: () => ({ abierto: !!panel, fase: S && S.fase, flags: S && S.flags, n: S && S.dec.length }) };
+window.aresCaso = { _vf: undefined, fijarNivel: k => { nivelDif = k; }, _vf2: 0, fijarVar: f => { window.aresCaso._vf = f; }, abrir: abrir, cerrar: cerrar, escenarios: () => ESC, puntuar: puntuar, siguiente: siguiente, peor: peor, escala: f => { escala = Number(f) > 0 ? Number(f) : 1; }, estado: () => ({ abierto: !!panel, fase: S && S.fase, flags: S && S.flags, n: S && S.dec.length }) };
 /* ---- Sala con instructor (equipo) ---- */
 const SROLES = [['JEFE', 'Jefe de Operaciones (decide)'], ['SANIDAD', 'Sanidad'], ['COMUNICACIONES', 'Comunicaciones'], ['SEGURIDAD', 'Seguridad / Guardia'], ['LOGISTICA', 'Logística'], ['OBSERVADOR', 'Observador (no responde)']];
 const rolTxt = r => { const p = SROLES.find(x => x[0] === r); return p ? p[1] : r; };
-let SA = { pc: {}, vsel: '', id: '', v: null, off: 0, poll: null, tick: null, clave: '', cons: false, ocupado: false };
+let SA = { pc: {}, vsel: [], id: '', v: null, off: 0, poll: null, tick: null, clave: '', cons: false, ocupado: false };
 function salaParar() { if (SA.poll) { clearInterval(SA.poll); SA.poll = null; } if (SA.tick) { clearInterval(SA.tick); SA.tick = null; } SA.v = null; SA.id = ''; SA.clave = ''; SA.cons = false; SA.pc = {}; }
 const salaResta = v => v ? v.limite - ((Date.now() + SA.off) - v.inicioNodo) / 1000 : 0;
-const prepSala = id => { if (SA.pc[id]) return SA.pc[id]; const e = escPorId(id); if (!e) return null; return (SA.pc[id] = prep(e)); };
-const varSala = (e, v) => e ? varDeFlags(e, f => v.flags.indexOf(f) >= 0) : null;
-const nodoDe = v => { const e = prepSala(v.caso); return e ? { e: e, i: e.nodos.findIndex(n => n.id === v.nodo), n: e.nodos.find(n => n.id === v.nodo) } : null; };
+const prepSala = (id, niv) => { const k = id + '|' + (niv || 'I'); if (SA.pc[k]) return SA.pc[k]; const e = escPorId(id); if (!e) return null; return (SA.pc[k] = prepN(prep(e), niv || 'I')); };
+const varSala = (e, v) => e ? varsActivas(e, f => v.flags.indexOf(f) >= 0) : [];
+const nivSala = v => nivDeFlags(f => v.flags.indexOf(f) >= 0);
+const nodoDe = v => { const e = prepSala(v.caso, nivSala(v)); return e ? { e: e, i: e.nodos.findIndex(n => n.id === v.nodo), n: e.nodos.find(n => n.id === v.nodo) } : null; };
 const opDe = (n, id) => n && n.op.find(o => o.id === id);
 function consenso(n, resp) {   // Jefe si respondio; si no, mayoria; si nadie respondio, la peor opcion por omision
   const rr = (resp || []).filter(r => r.rol !== 'OBSERVADOR'); const j = rr.find(r => r.rol === 'JEFE'); if (j && opDe(n, j.opcion)) return { o: j.opcion, to: false, por: 'decisión del Jefe de Operaciones' };
@@ -10169,25 +10360,26 @@ function salaRevision(v, n) {   // decision del grupo + devolucion + respuestas 
   if (n.info.length) { const bx = el('div', 'margin:6px 0'); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); cont.appendChild(bx); }
   const rs = el('div', 'margin-top:6px'); rs.id = 'sala-respuestas'; rs.appendChild(el('b', '', 'Respuestas del equipo')); (v.respuestas || []).forEach(x => { const op = opDe(n, x.opcion), f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ') · ' + (op ? QTXT[op.q] : '') + ' · ' + x.t + ' s')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); rs.appendChild(f); }); if (!(v.respuestas || []).length) rs.appendChild(el('div', 'color:#94a3b8', 'Nadie respondió.')); cont.appendChild(rs); return cont;
 }
-function salaResultado(v, e, dec) { const p = puntuar(dec), c = el('div'); { const vv = varSala(e, v); const t = el('div', 'font-size:12px;color:#fbbf24;text-align:center;margin:4px 0', vv ? 'Imprevisto de la sala: ' + vv.nombre : 'La sala no tuvo imprevisto adicional.'); t.id = 'sala-variante'; c.appendChild(t); } const nb = el('div', 'font-size:38px;font-weight:bold;text-align:center;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'sala-total'; c.appendChild(nb); c.appendChild(el('div', 'text-align:center', nivel(p.total))); DIMS.forEach(d => c.appendChild(barra(d[1], p[d[0]]))); return { el: c, p: p }; }
+function salaResultado(v, e, dec) { const p = puntuar(dec), c = el('div'); { const vv = varSala(e, v); const t = el('div', 'font-size:12px;color:#fbbf24;text-align:center;margin:4px 0', 'Nivel: ' + nivNombre(nivSala(v)) + '. ' + (vv.length ? 'Imprevisto de la sala: ' + vv.map(x => x.nombre).join(' + ') : 'La sala no tuvo imprevisto adicional.')); t.id = 'sala-variante'; c.appendChild(t); } const nb = el('div', 'font-size:38px;font-weight:bold;text-align:center;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'sala-total'; c.appendChild(nb); c.appendChild(el('div', 'text-align:center', nivel(p.total))); DIMS.forEach(d => c.appendChild(barra(d[1], p[d[0]]))); return { el: c, p: p }; }
 /* -- Administrador -- */
 function salaAbrirUI() {
   const se = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); se.id = 'sala-caso'; AUDS.forEach(a => { const g = el('optgroup'); g.label = a[1]; ESC.filter(e => e.aud === a[0]).forEach(e => { const o = el('option', '', e.nombre); o.value = e.id; g.appendChild(o); }); if (g.children.length) se.appendChild(g); }); panel.appendChild(se);
+  const sn = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); sn.id = 'sala-niv'; NIVELES.forEach(x => { const o = el('option', '', 'Nivel: ' + x[1]); o.value = x[0]; if (x[0] === 'I') o.selected = true; sn.appendChild(o); }); panel.appendChild(sn);
   const sv = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); sv.id = 'sala-var'; const llenaVar = () => { sv.textContent = ''; const e = escPorId(se.value), l = [['ALEATORIA', 'Imprevisto: al azar'], ['NINGUNA', 'Imprevisto: ninguno']].concat(varsDe(e).filter(x => !(e && e.vars && e.vars.indexOf(x) >= 0 && !x.txt && false)).map(x => [x.f, 'Imprevisto: ' + x.nombre])); l.forEach(x => { const o = el('option', '', x[1]); o.value = x[0]; sv.appendChild(o); }); }; llenaVar(); se.onchange = llenaVar; panel.appendChild(sv);
   const m = el('div', 'color:#fca5a5;min-height:18px'); m.id = 'sala-msg'; panel.appendChild(m);
-  panel.appendChild(btn('📣 Abrir sala', async () => { try { { const ee = prep(escPorId(se.value)); SA.vsel = sv.value === 'NINGUNA' ? '' : sv.value === 'ALEATORIA' ? ((varElegir(ee) || {}).f || '') : sv.value; } const r = await api('DC_SALA_ABRIR', { caso: se.value }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); SA.off = (q.ahora || Date.now()) - Date.now(); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } }, 'background:#0369a1')).id = 'sala-abrir';
+  panel.appendChild(btn('📣 Abrir sala', async () => { try { { const ee = prep(escPorId(se.value)), nv = sn.value, nf = (NIVELES.find(x => x[0] === nv) || [])[3]; SA.vsel = (sv.value === 'NINGUNA' ? [] : sv.value === 'ALEATORIA' ? varElegir(ee, nv).map(x => x.f) : [sv.value]).concat(nf ? [nf] : []); } const r = await api('DC_SALA_ABRIR', { caso: se.value }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); SA.off = (q.ahora || Date.now()) - Date.now(); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } }, 'background:#0369a1')).id = 'sala-abrir';
 }
 async function salaOp(a, extra) { SA.ocupado = true; try { const r = await api(a, extra); if (r.status !== 'success') { const m = $('sala-msg'); if (m) m.textContent = r.message || 'Error'; return null; } const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); SA.off = (q.ahora || Date.now()) - Date.now(); SA.clave = ''; SA.ocupado = false; salaRender(q.sala); return r; } catch (_) { const m = $('sala-msg'); if (m) m.textContent = 'No se pudo conectar.'; return null; } finally { SA.ocupado = false; } }
 function salaAdmin(v) {
   const ci = nodoDe(v), e = ci && ci.e; cab('👥 Sala: ' + (e ? e.nombre : v.caso)); const m = el('div', 'color:#fca5a5;min-height:18px'); m.id = 'sala-msg';
   panel.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Estado: ' + ({ ABIERTA: 'abierta (esperando participantes)', EN_CURSO: 'situación en curso', REVISION: 'situación cerrada', CERRADA: 'finalizada' })[v.estado] + ' · Situaciones cerradas: ' + v.cerradas.length));
-  { const vv = varSala(e, v) || (v.estado === 'ABIERTA' && SA.vsel ? varPorFlag(e, SA.vsel) : null); if (vv) panel.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Imprevisto activo (solo lo ve usted): ' + vv.nombre)); }
+  { const fl = v.estado === 'ABIERTA' ? SA.vsel : v.flags, vv = varsActivas(e, f => fl.indexOf(f) >= 0), nv = nivDeFlags(f => fl.indexOf(f) >= 0); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Nivel: ' + nivNombre(nv) + (vv.length ? ' · Imprevisto activo (solo lo ve usted): ' + vv.map(x => x.nombre).join(' + ') : ' · Sin imprevisto'))); }
   if (!e) { panel.appendChild(el('div', 'margin:8px 0', 'No se encontró el caso de esta sala.')); panel.appendChild(btn('Cancelar sala', () => salaOp('DC_SALA_CANCELAR'))); panel.appendChild(m); return; }
   const flagsAcum = v.flags.slice(), siguienteIdx = () => siguiente(e, ci.i, Object.fromEntries(flagsAcum.map(f => [f, true])));
-  const iniciar = idx => { if (v.estado === 'ABIERTA' && SA.vsel && flagsAcum.indexOf(SA.vsel) < 0) flagsAcum.push(SA.vsel); return salaOp('DC_SALA_NODO', { nodo: e.nodos[idx].id, limite: Math.round(e.nodos[idx].t * escala * tmul(e, f => flagsAcum.indexOf(f) >= 0)), flags: flagsAcum }); };
+  const iniciar = idx => { if (v.estado === 'ABIERTA') SA.vsel.forEach(x => { if (flagsAcum.indexOf(x) < 0) flagsAcum.push(x); }); return salaOp('DC_SALA_NODO', { nodo: e.nodos[idx].id, limite: Math.round(e.nodos[idx].t * escala * tmul(e, f => flagsAcum.indexOf(f) >= 0)), flags: flagsAcum }); };
   if (v.estado === 'ABIERTA') {
     panel.appendChild(salaLista(v)); panel.appendChild(el('div', 'color:#cbd5e1;margin:6px 0', e.intro));
-    panel.appendChild(btn('▶ Iniciar la primera situación', () => iniciar(siguiente(e, -1, Object.fromEntries((SA.vsel ? [SA.vsel] : []).map(f => [f, true])))), 'background:#15803d')).id = 'sala-iniciar'; panel.appendChild(btn('Cancelar sala', () => salaOp('DC_SALA_CANCELAR'), 'background:#7f1d1d')); panel.appendChild(m);
+    panel.appendChild(btn('▶ Iniciar la primera situación', () => iniciar(siguiente(e, -1, Object.fromEntries(SA.vsel.map(f => [f, true])))), 'background:#15803d')).id = 'sala-iniciar'; panel.appendChild(btn('Cancelar sala', () => salaOp('DC_SALA_CANCELAR'), 'background:#7f1d1d')); panel.appendChild(m);
   } else if (v.estado === 'EN_CURSO') {
     const n = ci.n; panel.appendChild(salaBarra()); panel.appendChild(salaCaja(v, n));
     const act = v.participantes.filter(p => p.rol !== 'OBSERVADOR'); panel.appendChild(el('div', 'margin:6px 0;font-weight:bold', 'Respondieron ' + v.respondidas + ' de ' + act.length)); const resp = v.respuestas || []; panel.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Pendientes: ' + (act.filter(p => !resp.some(r => r.email === p.email)).map(p => p.nombre).join(', ') || 'ninguno')));
@@ -10233,7 +10425,7 @@ function salaPart(v) {
   const dm = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n), r = (v.mias || []).find(x => x.nodo === c.n), o = r && opDe(nd, r.opcion); return { n: nd, o: o || peor(nd), q: (o || peor(nd)).q, t: r ? r.t : nd.t, to: !r, j: r ? r.just : '(Sin respuesta)' }; });
   if (v.yo !== 'OBSERVADOR') { const pm = puntuar(dm); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Su resultado individual: ' + pm.total + ' / 100 (' + nivel(pm.total) + ')')); const ms = el('div', 'font-size:12px;color:#94a3b8'); ms.id = 'sala-guardado'; panel.appendChild(ms);
     let ya = false; try { ya = sessionStorage.getItem('ares_sala_' + v.id) === '1'; } catch (_) {}
-    if (!ya) { try { sessionStorage.setItem('ares_sala_' + v.id, '1'); } catch (_) {} api('DC_GUARDAR', { variante: (varSala(e, v) || {}).f || '', escenario: v.caso, inicio: Date.now(), duracion: 0, puntaje: pm.total, seg: pm.seg, mis: pm.mis, rec: pm.rec, com: pm.com, decisiones: dm.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }).then(r => { ms.textContent = r.status === 'success' ? '✔ Su intento quedó guardado en Mis intentos.' : 'No se pudo guardar: ' + (r.message || ''); }).catch(() => { ms.textContent = 'No se pudo guardar el intento.'; }); } else ms.textContent = 'Su intento ya fue guardado.'; }
+    if (!ya) { try { sessionStorage.setItem('ares_sala_' + v.id, '1'); } catch (_) {} api('DC_GUARDAR', { variante: varSala(e, v).map(x => x.f).join(','), nivel: nivSala(v), escenario: v.caso, inicio: Date.now(), duracion: 0, puntaje: pm.total, seg: pm.seg, mis: pm.mis, rec: pm.rec, com: pm.com, decisiones: dm.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }).then(r => { ms.textContent = r.status === 'success' ? '✔ Su intento quedó guardado en Mis intentos.' : 'No se pudo guardar: ' + (r.message || ''); }).catch(() => { ms.textContent = 'No se pudo guardar el intento.'; }); } else ms.textContent = 'Su intento ya fue guardado.'; }
   dg.forEach((d, k) => panel.appendChild(el('div', 'border-left:4px solid ' + QCOL[d.o.q] + ';padding:3px 8px;margin:4px 0;font-size:13px', (k + 1) + '. ' + d.n.titulo + ' · ' + QTXT[d.o.q] + ' — ' + d.o.txt)));
   panel.appendChild(btn('☰ Menú', () => { salaParar(); menu(); }));
 }
