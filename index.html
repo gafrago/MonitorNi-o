@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbyzE9KUqqHBzIqvz8s1wSxI_OGqokb2pOjBbtR-palXgqJjeg-mWDgT5aoUYPTPW3kuFQ/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbynB4Y62_abvE9uVfp7KyVHXHNgdzCeEI5dbSeY47ng-tK_U71Wq7PaBVmzAu_vlJGIQA/exec";
 
 
 ;
@@ -9880,7 +9880,7 @@ const fh = ms => { try { return new Date(ms).toLocaleString('es-AR', { day: '2-d
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let panel = null, S = null, escala = 1, ultimo = '', misCache = [];
 function parar() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
-function cerrar() { parar(); S = null; if (panel) { panel.remove(); panel = null; } }
+function cerrar() { parar(); try { salaParar(); } catch (_) {} S = null; if (panel) { panel.remove(); panel = null; } }
 function abrir() { if (panel) { cerrar(); return; } if (!hab()) return; panel = el('div', 'position:fixed;top:50px;left:50%;transform:translateX(-50%);width:min(780px,96vw);max-height:88vh;overflow:auto;z-index:9100;background:#0f172a;color:#e2e8f0;border:2px solid #38bdf8;border-radius:10px;padding:14px;font-size:14px'); panel.id = 'caso-panel'; document.body.appendChild(panel); menu(); }
 function btn(txt, fn, css) { const b = el('button', 'margin:3px;padding:7px 12px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;cursor:pointer;' + (css || ''), txt); b.type = 'button'; b.onclick = fn; return b; }
 function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'); h.appendChild(el('b', 'font-size:16px;color:#7dd3fc', titulo)); const d = el('span'); if (extra) d.appendChild(extra); d.appendChild(btn('✕', cerrar, 'padding:3px 9px')); h.appendChild(d); panel.appendChild(h); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24;margin-bottom:8px', 'ENTRENAMIENTO: situaciones ficticias. No representan hechos reales.')); }
@@ -9892,7 +9892,8 @@ async function menu(sinCarga) {
   AUDS.forEach(a => { panel.appendChild(el('div', 'margin:10px 0 2px;font-weight:bold;color:#fbbf24;text-transform:uppercase;font-size:12px', a[1])); ESC.filter(e => e.aud === a[0]).forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
     const mejor = misCache.filter(x => x.escenario === e.id).reduce((m, x) => Math.max(m, x.puntaje), -1); if (mejor >= 0) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejor + ' / 100'));
     const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
-  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; } panel.appendChild(pie);
+  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; pie.appendChild(btn('👥 Sala con instructor', () => salaEntrar(true))).id = 'caso-sala-btn'; } panel.appendChild(pie);
+  salaBannerMenu();
   if (sinCarga) return;
   try { const r = await api('DC_MIS'); if (r.status === 'success') misCache = r.intentos || []; } catch (_) {}
   try { const r = await api('DC_CASOS'); if (r.status === 'success' && panel && !S) { const antes = ESC.filter(e => e.custom).map(e => e.id + e.nombre).join(); aplicarCustom(r.casos); if (ESC.filter(e => e.custom).map(e => e.id + e.nombre).join() !== antes) menu(true); } } catch (_) {}
@@ -10032,6 +10033,118 @@ function boton() {
 }
 setInterval(() => { try { const k = hab() ? sesionActiva.email + '|' + ((window.ARES_TEATRO && window.ARES_TEATRO.id) || '') : ''; if (k !== ultimo) { ultimo = k; misCache = []; cerrar(); } boton(); } catch (_) {} }, 1500);
 window.aresCaso = { abrir: abrir, cerrar: cerrar, escenarios: () => ESC, puntuar: puntuar, siguiente: siguiente, peor: peor, escala: f => { escala = Number(f) > 0 ? Number(f) : 1; }, estado: () => ({ abierto: !!panel, fase: S && S.fase, flags: S && S.flags, n: S && S.dec.length }) };
+/* ---- Sala con instructor (equipo) ---- */
+const SROLES = [['JEFE', 'Jefe de Operaciones (decide)'], ['SANIDAD', 'Sanidad'], ['COMUNICACIONES', 'Comunicaciones'], ['SEGURIDAD', 'Seguridad / Guardia'], ['LOGISTICA', 'Logística'], ['OBSERVADOR', 'Observador (no responde)']];
+const rolTxt = r => { const p = SROLES.find(x => x[0] === r); return p ? p[1] : r; };
+let SA = { id: '', v: null, off: 0, poll: null, tick: null, clave: '', cons: false, ocupado: false };
+function salaParar() { if (SA.poll) { clearInterval(SA.poll); SA.poll = null; } if (SA.tick) { clearInterval(SA.tick); SA.tick = null; } SA.v = null; SA.id = ''; SA.clave = ''; SA.cons = false; }
+const salaResta = v => v ? v.limite - ((Date.now() + SA.off) - v.inicioNodo) / 1000 : 0;
+const nodoDe = v => { const e = escPorId(v.caso); return e ? { e: e, i: e.nodos.findIndex(n => n.id === v.nodo), n: e.nodos.find(n => n.id === v.nodo) } : null; };
+const opDe = (n, id) => n && n.op.find(o => o.id === id);
+function consenso(n, resp) {   // Jefe si respondio; si no, mayoria; si nadie respondio, la peor opcion por omision
+  const rr = (resp || []).filter(r => r.rol !== 'OBSERVADOR'); const j = rr.find(r => r.rol === 'JEFE'); if (j && opDe(n, j.opcion)) return { o: j.opcion, to: false, por: 'decisión del Jefe de Operaciones' };
+  const cuenta = {}; rr.forEach(r => { if (opDe(n, r.opcion)) cuenta[r.opcion] = (cuenta[r.opcion] || 0) + 1; }); const ks = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b));
+  if (ks.length) return { o: ks[0], to: false, por: 'mayoría del grupo' }; return { o: peor(n).id, to: true, por: 'nadie respondió: se aplica la peor opción' };
+}
+async function salaCargarCaso(id) { if (escPorId(id)) return true; try { const r = await api('DC_CASOS'); if (r.status === 'success') aplicarCustom(r.casos); } catch (_) {} return !!escPorId(id); }
+async function salaEntrar(admin) {
+  salaParar(); cab('👥 Sala con instructor'); panel.appendChild(el('div', 'color:#94a3b8', 'Conectando…'));
+  const poll = async () => { if (!panel || SA.ocupado) return; try { const r = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); if (r.status !== 'success') return; SA.off = (r.ahora || Date.now()) - Date.now(); const v = r.sala; if (v) await salaCargarCaso(v.caso); salaRender(v); } catch (_) {} };
+  await poll(); SA.poll = setInterval(poll, 3000);
+  SA.tick = setInterval(() => { const v = SA.v; if (!v || v.estado !== 'EN_CURSO') return; const rest = salaResta(v), f = $('sala-barra'), rl = $('sala-reloj'); if (f) { const p = Math.max(0, rest / Math.max(1, v.limite)); f.style.width = (p * 100) + '%'; f.style.background = p > 0.5 ? '#22c55e' : p > 0.2 ? '#f59e0b' : '#ef4444'; } if (rl) rl.textContent = rest > 0 ? '⏱ ' + mmss(rest) + ' restantes' : '⏱ Tiempo terminado'; if (rest <= 0 && esAdmin() && !SA.cons) { SA.cons = true; SA.clave = ''; salaRender(v); } }, 500);
+}
+function salaRender(v) {
+  if (!panel) return; if (v && v.estado === 'CANCELADA') v = null; const prev = SA.v; SA.v = v; if (v) { SA.id = v.id; if (v.estado === 'CERRADA' && SA.poll) { clearInterval(SA.poll); SA.poll = null; } }
+  if (!v) { if (prev) { cab('👥 Sala con instructor'); panel.appendChild(el('div', 'margin:8px 0', 'La sala terminó.')); panel.appendChild(btn('← Volver al menú', () => { salaParar(); menu(); })); } else { cab('👥 Sala con instructor'); panel.appendChild(el('div', 'margin:8px 0;color:#cbd5e1', 'No hay una sala abierta.')); if (esAdmin()) salaAbrirUI(); panel.appendChild(btn('← Volver al menú', () => { salaParar(); menu(); })); } SA.clave = 'x'; return; }
+  const clave = [v.estado, v.nodo, v.respondidas, v.participantes.length, v.cerradas.length, v.yo, SA.cons ? 1 : 0, (v.mias || []).length, v.respuestas ? v.respuestas.length : 0].join('|'); if (clave === SA.clave) return; SA.clave = clave;
+  if (esAdmin()) salaAdmin(v); else salaPart(v);
+}
+function salaLista(v) { const c = el('div', 'margin:6px 0;font-size:13px'); c.id = 'sala-lista'; c.appendChild(el('b', '', 'Participantes (' + v.participantes.length + ')')); if (!v.participantes.length) c.appendChild(el('div', 'color:#94a3b8', 'Todavía no se unió nadie.')); v.participantes.forEach(p => c.appendChild(el('div', '', '• ' + p.nombre + ' — ' + rolTxt(p.rol)))); return c; }
+function salaCaja(v, n) {   // situacion tal como la ven los participantes
+  const f = el('div'); f.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); f.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
+  n.agrega.forEach(a => { if ((a.si && v.flags.indexOf(a.si) >= 0) || (a.no && v.flags.indexOf(a.no) < 0)) f.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
+  if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); f.appendChild(bx); } return f;
+}
+function salaBarra() { const w = el('div', 'height:10px;background:#1e293b;border-radius:5px;margin:6px 0;overflow:hidden'), f = el('div', 'height:100%;width:100%;background:#22c55e'); f.id = 'sala-barra'; w.appendChild(f); const r = el('div', 'font-weight:bold;color:#fbbf24'); r.id = 'sala-reloj'; const c = el('div'); c.appendChild(w); c.appendChild(r); return c; }
+function salaRevision(v, n) {   // decision del grupo + devolucion + respuestas de todos
+  const cer = v.cerradas.find(c => c.n === v.nodo) || v.cerradas[v.cerradas.length - 1], o = cer && opDe(n, cer.o), cont = el('div'); if (!cer || !o) return cont;
+  const r = el('div', 'border:2px solid ' + QCOL[o.q] + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'sala-decision'; r.appendChild(el('div', 'font-weight:bold;color:' + QCOL[o.q], 'Decisión del grupo: ' + QTXT[o.q].toLowerCase() + (cer.to ? ' (tiempo agotado)' : ''))); r.appendChild(el('div', 'margin:4px 0', o.txt)); r.appendChild(el('div', '', o.fb)); cont.appendChild(r);
+  if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
+  cont.appendChild(el('div', 'margin:6px 0;color:#cbd5e1;font-style:italic', 'Criterio: ' + n.crit));
+  if (n.info.length) { const bx = el('div', 'margin:6px 0'); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); cont.appendChild(bx); }
+  const rs = el('div', 'margin-top:6px'); rs.id = 'sala-respuestas'; rs.appendChild(el('b', '', 'Respuestas del equipo')); (v.respuestas || []).forEach(x => { const op = opDe(n, x.opcion), f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ') · ' + (op ? QTXT[op.q] : '') + ' · ' + x.t + ' s')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); rs.appendChild(f); }); if (!(v.respuestas || []).length) rs.appendChild(el('div', 'color:#94a3b8', 'Nadie respondió.')); cont.appendChild(rs); return cont;
+}
+function salaResultado(v, e, dec) { const p = puntuar(dec), c = el('div'); const nb = el('div', 'font-size:38px;font-weight:bold;text-align:center;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'sala-total'; c.appendChild(nb); c.appendChild(el('div', 'text-align:center', nivel(p.total))); DIMS.forEach(d => c.appendChild(barra(d[1], p[d[0]]))); return { el: c, p: p }; }
+/* -- Administrador -- */
+function salaAbrirUI() {
+  const se = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); se.id = 'sala-caso'; AUDS.forEach(a => { const g = el('optgroup'); g.label = a[1]; ESC.filter(e => e.aud === a[0]).forEach(e => { const o = el('option', '', e.nombre); o.value = e.id; g.appendChild(o); }); if (g.children.length) se.appendChild(g); }); panel.appendChild(se);
+  const m = el('div', 'color:#fca5a5;min-height:18px'); m.id = 'sala-msg'; panel.appendChild(m);
+  panel.appendChild(btn('📣 Abrir sala', async () => { try { const r = await api('DC_SALA_ABRIR', { caso: se.value }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); SA.off = (q.ahora || Date.now()) - Date.now(); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } }, 'background:#0369a1')).id = 'sala-abrir';
+}
+async function salaOp(a, extra) { SA.ocupado = true; try { const r = await api(a, extra); if (r.status !== 'success') { const m = $('sala-msg'); if (m) m.textContent = r.message || 'Error'; return null; } const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); SA.off = (q.ahora || Date.now()) - Date.now(); SA.clave = ''; SA.ocupado = false; salaRender(q.sala); return r; } catch (_) { const m = $('sala-msg'); if (m) m.textContent = 'No se pudo conectar.'; return null; } finally { SA.ocupado = false; } }
+function salaAdmin(v) {
+  const ci = nodoDe(v), e = ci && ci.e; cab('👥 Sala: ' + (e ? e.nombre : v.caso)); const m = el('div', 'color:#fca5a5;min-height:18px'); m.id = 'sala-msg';
+  panel.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Estado: ' + ({ ABIERTA: 'abierta (esperando participantes)', EN_CURSO: 'situación en curso', REVISION: 'situación cerrada', CERRADA: 'finalizada' })[v.estado] + ' · Situaciones cerradas: ' + v.cerradas.length));
+  if (!e) { panel.appendChild(el('div', 'margin:8px 0', 'No se encontró el caso de esta sala.')); panel.appendChild(btn('Cancelar sala', () => salaOp('DC_SALA_CANCELAR'))); panel.appendChild(m); return; }
+  const flagsAcum = v.flags.slice(), siguienteIdx = () => siguiente(e, ci.i, Object.fromEntries(flagsAcum.map(f => [f, true])));
+  const iniciar = idx => salaOp('DC_SALA_NODO', { nodo: e.nodos[idx].id, limite: Math.round(e.nodos[idx].t * escala), flags: flagsAcum });
+  if (v.estado === 'ABIERTA') {
+    panel.appendChild(salaLista(v)); panel.appendChild(el('div', 'color:#cbd5e1;margin:6px 0', e.intro));
+    panel.appendChild(btn('▶ Iniciar la primera situación', () => iniciar(primera(e)), 'background:#15803d')).id = 'sala-iniciar'; panel.appendChild(btn('Cancelar sala', () => salaOp('DC_SALA_CANCELAR'), 'background:#7f1d1d')); panel.appendChild(m);
+  } else if (v.estado === 'EN_CURSO') {
+    const n = ci.n; panel.appendChild(salaBarra()); panel.appendChild(salaCaja(v, n));
+    const act = v.participantes.filter(p => p.rol !== 'OBSERVADOR'); panel.appendChild(el('div', 'margin:6px 0;font-weight:bold', 'Respondieron ' + v.respondidas + ' de ' + act.length)); const resp = v.respuestas || []; panel.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Pendientes: ' + (act.filter(p => !resp.some(r => r.email === p.email)).map(p => p.nombre).join(', ') || 'ninguno')));
+    if (SA.cons || salaResta(v) <= 0) {
+      const sug = consenso(n, resp); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Consolidar la decisión del grupo')); const lista = el('div'); lista.id = 'sala-respuestas';
+      resp.forEach(x => { const op = opDe(n, x.opcion); const f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ')')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); lista.appendChild(f); }); panel.appendChild(lista);
+      panel.appendChild(el('div', 'color:#fbbf24', 'Propuesta: ' + sug.por)); const sel = el('select', 'width:100%;background:#1e293b;color:#fff;margin:4px 0;padding:5px'); sel.id = 'sala-opcion'; n.op.forEach(o => { const x = el('option', '', o.id.toUpperCase() + ') ' + o.txt.slice(0, 90)); x.value = o.id; if (o.id === sug.o) x.selected = true; sel.appendChild(x); }); panel.appendChild(sel);
+      panel.appendChild(btn('✔ Confirmar la decisión del grupo', () => { const o = opDe(n, sel.value), fl = flagsAcum.slice(); (o.set || []).forEach(f => { if (fl.indexOf(f) < 0) fl.push(f); }); salaOp('DC_SALA_CERRAR', { nodo: n.id, opcion: o.id, to: sel.value === sug.o && sug.to, q: o.q, flags: fl }); }, 'background:#15803d')).id = 'sala-confirmar';
+    } else panel.appendChild(btn('⏹ Cerrar la situación y consolidar', async () => { await salaOp('DC_SALA_CERRAR', {}); SA.cons = true; SA.clave = ''; salaRender(SA.v); }, 'background:#b45309')).id = 'sala-cerrar';
+    panel.appendChild(m);
+  } else if (v.estado === 'REVISION') {
+    panel.appendChild(salaRevision(v, ci.n)); const sg = siguienteIdx();
+    panel.appendChild(btn(sg < 0 ? '🏁 Finalizar la sala' : '▶ Siguiente situación', async () => { SA.cons = false; if (sg >= 0) iniciar(sg); else { const dec = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), p = puntuar(dec); salaOp('DC_SALA_FINALIZAR', { puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com }); } }, 'background:#0369a1')).id = 'sala-siguiente'; panel.appendChild(m);
+  } else {
+    const dec = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), r = salaResultado(v, e, dec); panel.appendChild(el('h3', 'margin:8px 0', 'Resultado del grupo')); panel.appendChild(r.el);
+    dec.forEach((d, k) => panel.appendChild(el('div', 'border-left:4px solid ' + QCOL[d.o.q] + ';padding:3px 8px;margin:4px 0;font-size:13px', (k + 1) + '. ' + d.n.titulo + ' · ' + QTXT[d.o.q] + ' — ' + d.o.txt)));
+    panel.appendChild(btn('📋 Ver intentos individuales', () => { salaParar(); todos(); })); panel.appendChild(btn('☰ Menú', () => { salaParar(); menu(); }));
+  }
+  if (v.estado !== 'CERRADA') panel.appendChild(btn('← Salir de la pantalla', () => { salaParar(); menu(); }, 'float:right'));
+}
+/* -- Participante -- */
+function salaPart(v) {
+  const ci = nodoDe(v), e = ci && ci.e; cab('👥 Sala: ' + (e ? e.nombre : v.caso)); const m = el('div', 'color:#fca5a5;min-height:18px'); m.id = 'sala-msg';
+  const salir = () => panel.appendChild(btn('← Salir de la pantalla', () => { salaParar(); menu(); }, 'float:right'));
+  if (!e) { panel.appendChild(el('div', 'margin:8px 0', 'No se pudo cargar el caso de la sala.')); salir(); return; }
+  if (!v.yo) { panel.appendChild(el('div', 'color:#cbd5e1;margin:6px 0', e.intro)); panel.appendChild(el('b', '', 'Elija su rol en el equipo')); const se = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); se.id = 'sala-rol'; SROLES.forEach(r => { const o = el('option', '', r[1]); o.value = r[0]; se.appendChild(o); }); panel.appendChild(se); panel.appendChild(m);
+    panel.appendChild(btn('✔ Unirme a la sala', async () => { SA.ocupado = true; try { const r = await api('DC_SALA_UNIRSE', { rol: se.value }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } finally { SA.ocupado = false; } }, 'background:#0369a1')).id = 'sala-unirme'; salir(); return; }
+  panel.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Su rol: ' + rolTxt(v.yo)));
+  if (v.estado === 'ABIERTA') { panel.appendChild(el('div', 'margin:8px 0;color:#fbbf24', 'Esperando que el instructor inicie la primera situación…')); panel.appendChild(salaLista(v)); salir(); return; }
+  if (v.estado === 'EN_CURSO') {
+    const n = ci.n, rep = (v.mias || []).find(r => r.nodo === v.nodo), exp = salaResta(v) <= 0; panel.appendChild(salaBarra()); panel.appendChild(salaCaja(v, n));
+    if (v.yo === 'OBSERVADOR') panel.appendChild(el('div', 'margin:8px 0;color:#fbbf24', 'Usted observa esta situación.'));
+    else if (rep) panel.appendChild(el('div', 'margin:8px 0;color:#86efac', '✔ Respuesta enviada. Espere la decisión del grupo.'));
+    else if (exp) panel.appendChild(el('div', 'margin:8px 0;color:#fca5a5', 'Se terminó el tiempo. El instructor está consolidando.'));
+    else { let sel = null; const caja = el('div'); caja.id = 'sala-ops'; mezclar(n.op.slice()).forEach(o => { const l = el('label', 'display:block;border:1px solid #334155;border-radius:8px;padding:8px;margin:5px 0;cursor:pointer;background:#111c33'), r = el('input'); r.type = 'radio'; r.name = 'sala-op'; r.value = o.id; r.style.marginRight = '8px'; r.onchange = () => { sel = o.id; caja.querySelectorAll('label').forEach(x => { x.style.borderColor = '#334155'; }); l.style.borderColor = '#38bdf8'; }; l.appendChild(r); l.appendChild(document.createTextNode(o.txt)); caja.appendChild(l); }); panel.appendChild(caja);
+      const ta = el('textarea', 'width:100%;height:56px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'sala-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras (obligatorio)'; panel.appendChild(ta); panel.appendChild(m);
+      panel.appendChild(btn('📨 Enviar respuesta', async () => { if (!sel) { m.textContent = 'Elija una opción.'; return; } if (ta.value.trim().length < 8) { m.textContent = 'Escriba la justificación.'; return; } SA.ocupado = true; try { const r = await api('DC_SALA_RESPONDER', { nodo: v.nodo, opcion: sel, just: ta.value.trim() }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } finally { SA.ocupado = false; } }, 'background:#15803d')).id = 'sala-enviar'; }
+    salir(); return;
+  }
+  if (v.estado === 'REVISION') { panel.appendChild(salaRevision(v, ci.n)); const mi = (v.mias || []).find(r => r.nodo === v.nodo), o = mi && opDe(ci.n, mi.opcion); panel.appendChild(el('div', 'margin:6px 0;color:#7dd3fc', mi ? 'Su respuesta fue: ' + (o ? QTXT[o.q].toLowerCase() : '') + ' (' + (o ? o.txt : mi.opcion) + ')' : 'Usted no respondió esta situación.')); panel.appendChild(el('div', 'color:#fbbf24', 'Esperando la siguiente situación…')); salir(); return; }
+  /* CERRADA */
+  const dg = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), rg = salaResultado(v, e, dg); panel.appendChild(el('h3', 'margin:8px 0', 'Resultado del grupo')); panel.appendChild(rg.el);
+  const dm = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n), r = (v.mias || []).find(x => x.nodo === c.n), o = r && opDe(nd, r.opcion); return { n: nd, o: o || peor(nd), q: (o || peor(nd)).q, t: r ? r.t : nd.t, to: !r, j: r ? r.just : '(Sin respuesta)' }; });
+  if (v.yo !== 'OBSERVADOR') { const pm = puntuar(dm); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Su resultado individual: ' + pm.total + ' / 100 (' + nivel(pm.total) + ')')); const ms = el('div', 'font-size:12px;color:#94a3b8'); ms.id = 'sala-guardado'; panel.appendChild(ms);
+    let ya = false; try { ya = sessionStorage.getItem('ares_sala_' + v.id) === '1'; } catch (_) {}
+    if (!ya) { try { sessionStorage.setItem('ares_sala_' + v.id, '1'); } catch (_) {} api('DC_GUARDAR', { escenario: v.caso, inicio: Date.now(), duracion: 0, puntaje: pm.total, seg: pm.seg, mis: pm.mis, rec: pm.rec, com: pm.com, decisiones: dm.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }).then(r => { ms.textContent = r.status === 'success' ? '✔ Su intento quedó guardado en Mis intentos.' : 'No se pudo guardar: ' + (r.message || ''); }).catch(() => { ms.textContent = 'No se pudo guardar el intento.'; }); } else ms.textContent = 'Su intento ya fue guardado.'; }
+  dg.forEach((d, k) => panel.appendChild(el('div', 'border-left:4px solid ' + QCOL[d.o.q] + ';padding:3px 8px;margin:4px 0;font-size:13px', (k + 1) + '. ' + d.n.titulo + ' · ' + QTXT[d.o.q] + ' — ' + d.o.txt)));
+  panel.appendChild(btn('☰ Menú', () => { salaParar(); menu(); }));
+}
+/* -- Aviso en el menu y boton -- */
+async function salaBannerMenu() {
+  try { const r = await api('DC_SALA_ESTADO'); if (r.status !== 'success' || !panel || S) return; const v = r.sala; const b = $('sala-banner'); if (b) b.remove(); if (!v || ['ABIERTA', 'EN_CURSO', 'REVISION'].indexOf(v.estado) < 0) return;
+    const c = el('div', 'border:2px solid #f59e0b;border-radius:8px;padding:8px;margin:6px 0;background:#2a1f0a'); c.id = 'sala-banner'; c.appendChild(el('b', '', '📣 Hay una sala con instructor abierta: ' + nomEsc(v.caso))); c.appendChild(btn(esAdmin() ? 'Conducir la sala' : (v.yo ? 'Volver a la sala' : 'Unirme a la sala'), () => salaEntrar(esAdmin()), 'background:#b45309')).id = 'sala-entrar'; const t = panel.children[2]; panel.insertBefore(c, t || null); } catch (_) {}
+}
 })();
 </script>
 <!-- ===== FIN BLOQUE CASOS ===== -->
