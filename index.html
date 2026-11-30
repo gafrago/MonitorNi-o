@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbygjc4uLtz37PNa70mRBP_XozNPUFyhMoQuYuOti_GxxEZc40dB8HPwY2E5gx358i7v/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwXVnX4w-8o7ZNGPiVX1TAY_OYi6Y_aJQIsU8OLJFY2_wba69hQtO41fO0hdah2MMKCHw/exec";
 
 
 ;
@@ -10291,6 +10291,42 @@ C('DIL_REPLIEGUE', 'COMBATE', 'Mantener la posición o replegarse', 'Caso fictic
   ['Pedir confirmación indicando que el medio actual no alcanza.', 2, 'Defendible. Costo: demora ante una orden.'],
   ['Cumplir sin informar la limitación.', 0, 'Poco acertado: se oculta información crítica.']])])
 );
+/* ---- Consecuencias que se arrastran: tablero de recursos ---- */
+/* Un caso con "rec" tiene recursos (combustible, estado del herido, etc.). Cada opcion puede tener "ef" (efecto inmediato) y cada situacion "pasa" (lo que ocurre mientras pasa el tiempo). Al cruzar los umbrales se activan las marcas R_<id>_B (bajo) y R_<id>_0 (agotado). */
+const recIni = e => { const r = {}; (e.rec || []).forEach(x => { r[x.id] = x.ini; }); return r; };
+const recFmt = (x, v) => String(Math.round(v * 10) / 10).replace('.', ',') + ' ' + (x.uni || '');
+function recAplica(e, r, nodo, op) { const n = {}, cambios = []; (e.rec || []).forEach(x => { const d = ((nodo.pasa || {})[x.id] || 0) + (((op && op.ef) || {})[x.id] || 0), nv = Math.max(0, Math.min(x.max || 100, r[x.id] + d)); n[x.id] = nv; cambios.push({ x: x, d: nv - r[x.id], v: nv }); }); return { r: n, cambios: cambios }; }
+const recFlags = (e, r) => { const f = []; (e.rec || []).forEach(x => { if (r[x.id] <= x.bajo) f.push('R_' + x.id + '_B'); if (r[x.id] <= x.min) f.push('R_' + x.id + '_0'); }); return f; };
+function recReplay(e, items) { let r = recIni(e), ult = []; items.forEach(it => { const ap = recAplica(e, r, it.n, it.o); r = ap.r; ult = ap.cambios; }); return { r: r, ult: ult }; }
+function recPen(e, r) { const ag = (e.rec || []).filter(x => r[x.id] <= x.min); return { ag: ag, pen: ag.length * 10 }; }
+function recPanel(e, r) {
+  const c = el('div', 'border:1px solid #334155;border-radius:8px;padding:6px 8px;margin:6px 0;background:#0b1424'); c.id = 'caso-rec'; c.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Tablero de recursos (sus decisiones los modifican)'));
+  e.rec.forEach(x => { const v = r[x.id], col = v <= x.min ? '#ef4444' : v <= x.bajo ? '#f59e0b' : '#22c55e', f = el('div', 'margin:3px 0;font-size:13px'); f.dataset.rec = x.id; f.appendChild(el('div', 'display:flex;justify-content:space-between', '')); f.firstChild.appendChild(el('span', '', x.nombre)); f.firstChild.appendChild(el('b', 'color:' + col, recFmt(x, v) + (v <= x.min ? ' · AGOTADO' : v <= x.bajo ? ' · bajo' : '')));
+    const w = el('div', 'height:6px;background:#1e293b;border-radius:3px;overflow:hidden'); w.appendChild(el('div', 'height:100%;width:' + Math.max(0, Math.min(100, v / (x.max || 100) * 100)) + '%;background:' + col)); f.appendChild(w); c.appendChild(f); });
+  return c;
+}
+function recEfectos(cambios) { const c = el('div', 'margin:6px 0;font-size:13px'); c.id = 'caso-efectos'; c.appendChild(el('b', '', 'Efecto de su decisión y del tiempo transcurrido:')); cambios.filter(k => Math.abs(k.d) > 0.049).forEach(k => c.appendChild(el('div', 'color:' + (k.d < 0 ? '#fca5a5' : '#86efac'), (k.d < 0 ? '▼ ' : '▲ ') + k.x.nombre + ': ' + (k.d > 0 ? '+' : '') + String(Math.round(k.d * 10) / 10).replace('.', ',') + ' ' + (k.x.uni || '') + ' → ' + recFmt(k.x, k.v)))); return c; }
+function recCierre(e, r) { const c = el('div', 'margin:8px 0'); c.id = 'caso-rec-final'; const p = recPen(e, r); c.appendChild(recPanel(e, r)); c.appendChild(el('div', 'font-size:13px;color:' + (p.ag.length ? '#fca5a5' : '#86efac'), p.ag.length ? 'Recursos agotados: ' + p.ag.map(x => x.nombre).join(', ') + '. Se descuentan ' + p.pen + ' puntos.' : 'Ningún recurso llegó al límite.')); return c; }
+function conRec(id, rec, spec) { const e = ESC.find(x => x.id === id); e.rec = rec; Object.keys(spec).forEach(nid => { const nd = e.nodos.find(n => n.id === nid), sp = spec[nid]; nd.pasa = sp.pasa || {}; Object.keys(sp.ef || {}).forEach(oid => { nd.op.find(o => o.id === oid).ef = sp.ef[oid]; }); (sp.ag || []).forEach(a => nd.agrega.push(a)); }); }
+conRec('BASE_COMBUSTIBLE', [{ id: 'comb', nombre: 'Combustible', ini: 8, max: 12, uni: 'h', bajo: 3, min: 0 }, { id: 'vig', nombre: 'Vigilancia radar mantenida', ini: 100, max: 100, uni: '%', bajo: 70, min: 50 }, { id: 'res', nombre: 'Reserva de las otras estaciones', ini: 100, max: 100, uni: '%', bajo: 60, min: 30 }], {
+ f1: { pasa: { comb: -3 }, ef: { a: { comb: 3, res: -25 }, b: { comb: 1.5, vig: -30 }, c: { comb: 0.8, vig: -5 } } },
+ f2: { pasa: { comb: -3 }, ef: { c: { res: -10 } } },
+ f3: { pasa: { comb: -3 }, ef: { a: { comb: 1, vig: -20 }, b: { comb: 1.5, res: -10 }, c: { comb: 1, res: -30 } } },
+ f4: { pasa: {}, ag: [{ si: 'R_comb_0', txt: '⚠ Se agotó el combustible: el radar quedó sin energía durante la tormenta.' }, { si: 'R_vig_0', txt: '⚠ La vigilancia estuvo interrumpida durante demasiado tiempo.' }, { si: 'R_res_0', txt: '⚠ Las otras estaciones quedaron con una reserva peligrosamente baja por su pedido.' }] } });
+conRec('BASE_RELEVO', [{ id: 'salud', nombre: 'Estado del centinela', ini: 70, max: 100, uni: '%', bajo: 50, min: 30 }, { id: 'seg', nombre: 'Seguridad del personal en el camino', ini: 100, max: 100, uni: '%', bajo: 70, min: 40 }, { id: 'vig', nombre: 'Cobertura de los puestos', ini: 100, max: 100, uni: '%', bajo: 70, min: 50 }], {
+ r1: { pasa: { salud: -5 }, ef: { a: { seg: -25 }, b: { vig: -25 }, c: { salud: -15 }, d: { vig: -45, salud: 5 } } },
+ r2: { pasa: { salud: -3 }, ef: { a: { salud: 5 }, b: { salud: -3 }, c: { salud: -10 } } },
+ r3: { pasa: { salud: -5 }, ef: { a: { seg: -25, salud: 10 }, b: { salud: -20 }, c: { salud: -35 } }, ag: [{ si: 'R_salud_B', txt: '⚠ El estado del centinela es preocupante: sanidad pide actuar ya.' }] },
+ r4: { pasa: {}, ag: [{ si: 'R_salud_0', txt: '⚠ El centinela quedó en estado crítico por la demora.' }, { si: 'R_seg_0', txt: '⚠ Hubo un incidente con el vehículo durante el traslado.' }, { si: 'R_vig_0', txt: '⚠ Hubo un puesto sin cubrir durante un tiempo prolongado.' }] } });
+conRec('BASE_HERIDO', [{ id: 'est', nombre: 'Estado del herido', ini: 80, max: 100, uni: '%', bajo: 50, min: 20 }, { id: 'trip', nombre: 'Seguridad del traslado', ini: 100, max: 100, uni: '%', bajo: 70, min: 40 }], {
+ h1: { pasa: { est: -5 }, ef: { a: { trip: -25 }, b: { trip: -10, est: -8 }, c: { est: -18 }, d: { est: -30 } } },
+ h2: { pasa: { est: -3 }, ef: { a: { est: 10 }, b: { est: -15 }, c: { est: -8 } } },
+ h3: { pasa: { est: -5 }, ef: { a: { trip: -25 }, b: { est: -15 }, c: { est: -25 } }, ag: [{ si: 'R_est_B', txt: '⚠ El herido empeora: la hemorragia no cede.' }] },
+ h4: { pasa: {}, ag: [{ si: 'R_est_0', txt: '⚠ El herido llegó en estado crítico.' }, { si: 'R_trip_0', txt: '⚠ Hubo un incidente durante el traslado.' }] } });
+conRec('DIL_AGUA', [{ id: 'base', nombre: 'Agua de la base', ini: 100, max: 100, uni: '%', bajo: 40, min: 15 }, { id: 'evac', nombre: 'Condición de los evacuados', ini: 70, max: 100, uni: '%', bajo: 40, min: 20 }], {
+ n1: { pasa: { base: -10, evac: -10 }, ef: { a: { base: -25, evac: 15 }, b: { base: -10, evac: -5 }, c: { evac: -25 } } },
+ n2: { pasa: { base: -8, evac: -5 }, ef: { a: { evac: 10 }, b: { evac: -8 }, c: { base: -25, evac: 15 } } },
+ n3: { pasa: { base: -8 }, ef: { a: { base: 10 }, b: { base: 10 } }, ag: [{ si: 'R_base_B', txt: '⚠ La reserva de la base está en un nivel bajo.' }, { si: 'R_evac_B', txt: '⚠ La situación de los evacuados se deteriora.' }] } });
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
@@ -10349,7 +10385,7 @@ function intro(e0) {
   panel.appendChild(el('div', 'margin:6px 0;font-size:13px;color:#7dd3fc', 'Nivel ' + nivNombre(nivelDif) + ': ' + NIV_DESC[nivelDif]));
   panel.appendChild(btn('▶ Empezar', () => iniciar(e0), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', () => menu()));
 }
-function iniciar(e0) { const e = prepN(prep(e0), nivelDif), h = window.aresCaso && window.aresCaso._vf, vfs = h !== undefined ? (h ? [varPorFlag(e, h)].filter(Boolean) : []) : varElegir(e, nivelDif); S = { esc: e, orig: e0, niv: nivelDif, i: -1, flags: {}, dec: [], inicio: Date.now(), timer: null, vfs: vfs }; vfs.forEach(v => { S.flags[v.f] = true; }); const nf = (NIVELES.find(x => x[0] === nivelDif) || [])[3]; if (nf) S.flags[nf] = true; S.i = siguiente(e, -1, S.flags); nodo(); }
+function iniciar(e0) { const e = prepN(prep(e0), nivelDif), h = window.aresCaso && window.aresCaso._vf, vfs = h !== undefined ? (h ? [varPorFlag(e, h)].filter(Boolean) : []) : varElegir(e, nivelDif); S = { esc: e, orig: e0, rec: recIni(e), niv: nivelDif, i: -1, flags: {}, dec: [], inicio: Date.now(), timer: null, vfs: vfs }; vfs.forEach(v => { S.flags[v.f] = true; }); const nf = (NIVELES.find(x => x[0] === nivelDif) || [])[3]; if (nf) S.flags[nf] = true; S.i = siguiente(e, -1, S.flags); nodo(); }
 function mezclar(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }   // el orden de las opciones cambia en cada intento para que no se memorice
 /* ---- Situacion ---- */
 function nodo() {
@@ -10359,6 +10395,7 @@ function nodo() {
   const rel = el('div', 'font-weight:bold;color:#fbbf24'); rel.id = 'caso-reloj'; panel.appendChild(rel);
   panel.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); panel.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
   n.agrega.forEach(a => { if ((a.si && S.flags[a.si]) || (a.no && !S.flags[a.no])) panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
+  if (S.esc.rec) panel.appendChild(recPanel(S.esc, S.rec));
   if (n.dil) { const bd = el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #f97316;background:#2a1708;font-size:13px;color:#fdba74', DILTXT); bd.id = 'caso-dil'; panel.appendChild(bd); }
   extras(S.esc, S.i, f => S.flags[f]).forEach(t => panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fbbf24;font-weight:bold', t)));
   if (S.niv === 'B') panel.appendChild(el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #38bdf8;background:#0b2239;font-size:13px', 'Ayuda (nivel Básico): ' + n.crit));
@@ -10375,6 +10412,7 @@ function nodo() {
 function resolver(id, just, tout) {
   if (!S || S.fase !== 'sit') return; parar(); S.fase = 'fb'; const n = S.esc.nodos[S.i], o = tout ? peor(n) : n.op.find(x => x.id === id), seg = Math.min(3600, Math.round((Date.now() - S.t0) / 1000 / escala));
   (o.set || []).forEach(f => { S.flags[f] = true; });
+  let efs = null; if (S.esc.rec) { const ap = recAplica(S.esc, S.rec, n, o); S.rec = ap.r; efs = ap.cambios; Object.keys(S.flags).forEach(k => { if (/^R_/.test(k)) delete S.flags[k]; }); recFlags(S.esc, S.rec).forEach(f => { S.flags[f] = true; }); }
   S.dec.push({ n: n, o: o, q: o.q, t: tout ? Math.round(n.t) : seg, to: !!tout, j: tout ? '(Sin respuesta: se agotó el tiempo)' : just });
   cab(S.esc.nombre); const c = QCOL[o.q];
   panel.appendChild(el('h3', 'margin:6px 0;color:#7dd3fc', n.titulo));
@@ -10382,6 +10420,7 @@ function resolver(id, just, tout) {
   const r = el('div', 'border:2px solid ' + c + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'caso-resultado'; r.appendChild(el('div', 'font-weight:bold;color:' + c, 'Decisión ' + qt(n, o.q))); r.appendChild(el('div', 'margin:4px 0', (tout ? 'Aplicada: ' : 'Usted eligió: ') + o.txt)); r.appendChild(el('div', '', o.fb)); panel.appendChild(r);
   if (n.dil) { if (o.q < 2) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Había opciones defendibles, cada una con su costo: ' + n.op.filter(x => x.q === 2).map(x => x.txt).join(' / '))); }
   else if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
+  if (efs) { panel.appendChild(recEfectos(efs)); panel.appendChild(recPanel(S.esc, S.rec)); }
   panel.appendChild(el('div', 'margin:6px 0;color:#cbd5e1;font-style:italic', 'Criterio: ' + n.crit));
   if (n.info.length) { const bx = el('div', 'margin:6px 0'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Sobre los informes recibidos:')); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); panel.appendChild(bx); }
   const sg = siguiente(S.esc, S.i, S.flags), b = btn(sg < 0 ? 'Ver resultado final ▶' : 'Siguiente situación ▶', () => { if (sg < 0) final(); else { S.i = sg; nodo(); } }, 'background:#0369a1'); b.id = 'caso-sig'; panel.appendChild(b);
@@ -10389,10 +10428,12 @@ function resolver(id, just, tout) {
 /* ---- Resultado ---- */
 function barra(nombre, v) { const f = el('div', 'margin:4px 0'); f.appendChild(el('div', 'font-size:12px;color:#cbd5e1', nombre + ': ' + v + ' / 100')); const b = el('div', 'height:10px;background:#1e293b;border-radius:5px;overflow:hidden'); b.appendChild(el('div', 'height:100%;width:' + v + '%;background:' + (v >= 65 ? '#22c55e' : v >= 40 ? '#f59e0b' : '#ef4444'))); f.appendChild(b); return f; }
 async function final() {
-  const p = puntuar(S.dec), ant = misCache.find(x => x.escenario === S.esc.id), dur = Math.round((Date.now() - S.inicio) / 1000 / escala), est = { esc: S.esc, p: p, dec: S.dec.slice(), dur: dur, inicio: S.inicio };
+  const p = puntuar(S.dec), rp0 = S.esc.rec ? recPen(S.esc, S.rec) : { ag: [], pen: 0 }; if (rp0.pen) p.total = Math.max(0, p.total - rp0.pen); const ant0 = null;
+  const ant = misCache.find(x => x.escenario === S.esc.id), dur = Math.round((Date.now() - S.inicio) / 1000 / escala), est = { esc: S.esc, p: p, dec: S.dec.slice(), dur: dur, inicio: S.inicio };
   cab('Resultado: ' + S.esc.nombre); parar();
   const g = el('div', 'text-align:center;margin:6px 0'); const nb = el('div', 'font-size:40px;font-weight:bold;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'caso-total'; g.appendChild(nb); g.appendChild(el('div', '', nivel(p.total) + ' · de 100')); if (ant) g.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Intento anterior: ' + ant.puntaje + (p.total > ant.puntaje ? ' (mejoró)' : p.total < ant.puntaje ? ' (bajó)' : ' (igual)'))); panel.appendChild(g);
   DIMS.forEach(d => panel.appendChild(barra(d[1], p[d[0]])));
+  if (S.esc.rec) panel.appendChild(recCierre(S.esc, S.rec));
   { const vv = el('div', 'font-size:12px;color:#fbbf24;margin:6px 0', 'Nivel: ' + nivNombre(S.niv) + '. ' + (S.vfs.length ? 'Imprevisto de este intento: ' + S.vfs.map(v => v.nombre).join(' + ') + '. No cambia la mejor decisión, pero agrega presión.' : 'Este intento no tuvo imprevisto adicional.')); vv.id = 'caso-variante'; panel.appendChild(vv); }
   const lista = el('div', 'margin-top:10px'); lista.appendChild(el('b', '', 'Sus decisiones'));
   est.dec.forEach((x, k) => { const f = el('div', 'border-left:4px solid ' + QCOL[x.q] + ';padding:4px 8px;margin:6px 0;background:#111c33'); f.appendChild(el('div', 'font-weight:bold', (k + 1) + '. ' + x.n.titulo + ' · ' + QTXT[x.q] + (x.to ? ' · tiempo agotado' : ' · ' + x.t + ' s'))); f.appendChild(el('div', 'font-size:13px', x.o.txt)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Su justificación: ' + x.j)); lista.appendChild(f); }); panel.appendChild(lista);
@@ -10514,8 +10555,10 @@ function salaRender(v) {
   if (esAdmin()) salaAdmin(v); else salaPart(v);
 }
 function salaLista(v) { const c = el('div', 'margin:6px 0;font-size:13px'); c.id = 'sala-lista'; c.appendChild(el('b', '', 'Participantes (' + v.participantes.length + ')')); if (!v.participantes.length) c.appendChild(el('div', 'color:#94a3b8', 'Todavía no se unió nadie.')); v.participantes.forEach(p => c.appendChild(el('div', '', '• ' + p.nombre + ' — ' + rolTxt(p.rol)))); return c; }
+const penSala = (e, items) => e.rec ? recPen(e, recReplay(e, items).r) : { ag: [], pen: 0 };
+const cerObj = (e, cer) => cer.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; });
 function salaCaja(v, n) {   // situacion tal como la ven los participantes
-  const f = el('div'); f.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); f.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
+  const f = el('div'); { const cj0 = nodoDe(v); if (cj0 && cj0.e.rec) f.appendChild(recPanel(cj0.e, recReplay(cj0.e, cerObj(cj0.e, v.cerradas.filter(c => c.n !== v.nodo))).r)); } f.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); f.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
   n.agrega.forEach(a => { if ((a.si && v.flags.indexOf(a.si) >= 0) || (a.no && v.flags.indexOf(a.no) < 0)) f.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
   if (n.dil) f.appendChild(el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #f97316;background:#2a1708;font-size:13px;color:#fdba74', DILTXT));
   { const cj = nodoDe(v); if (cj) extras(cj.e, cj.i, x => v.flags.indexOf(x) >= 0).forEach(t => f.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fbbf24;font-weight:bold', t))); }
@@ -10524,6 +10567,7 @@ function salaCaja(v, n) {   // situacion tal como la ven los participantes
 function salaBarra() { const w = el('div', 'height:10px;background:#1e293b;border-radius:5px;margin:6px 0;overflow:hidden'), f = el('div', 'height:100%;width:100%;background:#22c55e'); f.id = 'sala-barra'; w.appendChild(f); const r = el('div', 'font-weight:bold;color:#fbbf24'); r.id = 'sala-reloj'; const c = el('div'); c.appendChild(w); c.appendChild(r); return c; }
 function salaRevision(v, n) {   // decision del grupo + devolucion + respuestas de todos
   const cer = v.cerradas.find(c => c.n === v.nodo) || v.cerradas[v.cerradas.length - 1], o = cer && opDe(n, cer.o), cont = el('div'); if (!cer || !o) return cont;
+  { const cj1 = nodoDe(v); if (cj1 && cj1.e.rec) { const rr = recReplay(cj1.e, cerObj(cj1.e, v.cerradas)); cont.appendChild(recEfectos(rr.ult)); cont.appendChild(recPanel(cj1.e, rr.r)); } }
   const r = el('div', 'border:2px solid ' + QCOL[o.q] + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'sala-decision'; r.appendChild(el('div', 'font-weight:bold;color:' + QCOL[o.q], 'Decisión del grupo: ' + qt(n, o.q).toLowerCase() + (cer.to ? ' (tiempo agotado)' : ''))); r.appendChild(el('div', 'margin:4px 0', o.txt)); r.appendChild(el('div', '', o.fb)); cont.appendChild(r);
   if (n.dil) { if (o.q < 2) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Había opciones defendibles, cada una con su costo: ' + n.op.filter(x => x.q === 2).map(x => x.txt).join(' / '))); }
   else if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
@@ -10531,7 +10575,7 @@ function salaRevision(v, n) {   // decision del grupo + devolucion + respuestas 
   if (n.info.length) { const bx = el('div', 'margin:6px 0'); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); cont.appendChild(bx); }
   const rs = el('div', 'margin-top:6px'); rs.id = 'sala-respuestas'; rs.appendChild(el('b', '', 'Respuestas del equipo')); (v.respuestas || []).forEach(x => { const op = opDe(n, x.opcion), f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ') · ' + (op ? QTXT[op.q] : '') + ' · ' + x.t + ' s')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); rs.appendChild(f); }); if (!(v.respuestas || []).length) rs.appendChild(el('div', 'color:#94a3b8', 'Nadie respondió.')); cont.appendChild(rs); return cont;
 }
-function salaResultado(v, e, dec) { const p = puntuar(dec), c = el('div'); { const vv = varSala(e, v); const t = el('div', 'font-size:12px;color:#fbbf24;text-align:center;margin:4px 0', 'Nivel: ' + nivNombre(nivSala(v)) + '. ' + (vv.length ? 'Imprevisto de la sala: ' + vv.map(x => x.nombre).join(' + ') : 'La sala no tuvo imprevisto adicional.')); t.id = 'sala-variante'; c.appendChild(t); } const nb = el('div', 'font-size:38px;font-weight:bold;text-align:center;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'sala-total'; c.appendChild(nb); c.appendChild(el('div', 'text-align:center', nivel(p.total))); DIMS.forEach(d => c.appendChild(barra(d[1], p[d[0]]))); return { el: c, p: p }; }
+function salaResultado(v, e, dec) { const p = puntuar(dec), c = el('div'), rp = penSala(e, dec); if (rp.pen) p.total = Math.max(0, p.total - rp.pen); { const vv = varSala(e, v); const t = el('div', 'font-size:12px;color:#fbbf24;text-align:center;margin:4px 0', 'Nivel: ' + nivNombre(nivSala(v)) + '. ' + (vv.length ? 'Imprevisto de la sala: ' + vv.map(x => x.nombre).join(' + ') : 'La sala no tuvo imprevisto adicional.')); t.id = 'sala-variante'; c.appendChild(t); } const nb = el('div', 'font-size:38px;font-weight:bold;text-align:center;color:' + (p.total >= 65 ? '#22c55e' : p.total >= 40 ? '#f59e0b' : '#ef4444'), String(p.total)); nb.id = 'sala-total'; c.appendChild(nb); c.appendChild(el('div', 'text-align:center', nivel(p.total))); DIMS.forEach(d => c.appendChild(barra(d[1], p[d[0]]))); if (e.rec) c.appendChild(recCierre(e, recReplay(e, dec).r)); return { el: c, p: p }; }
 /* -- Administrador -- */
 function salaAbrirUI() {
   const se = el('select', 'width:100%;background:#1e293b;color:#fff;margin:6px 0;padding:5px'); se.id = 'sala-caso'; AUDS.forEach(a => { const g = el('optgroup'); g.label = a[1]; ESC.filter(e => e.aud === a[0]).forEach(e => { const o = el('option', '', e.nombre); o.value = e.id; g.appendChild(o); }); if (g.children.length) se.appendChild(g); }); panel.appendChild(se);
@@ -10558,12 +10602,12 @@ function salaAdmin(v) {
       const sug = consenso(n, resp); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Consolidar la decisión del grupo')); const lista = el('div'); lista.id = 'sala-respuestas';
       resp.forEach(x => { const op = opDe(n, x.opcion); const f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ')')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); lista.appendChild(f); }); panel.appendChild(lista);
       panel.appendChild(el('div', 'color:#fbbf24', 'Propuesta: ' + sug.por)); const sel = el('select', 'width:100%;background:#1e293b;color:#fff;margin:4px 0;padding:5px'); sel.id = 'sala-opcion'; n.op.forEach(o => { const x = el('option', '', o.id.toUpperCase() + ') ' + o.txt.slice(0, 90)); x.value = o.id; if (o.id === sug.o) x.selected = true; sel.appendChild(x); }); panel.appendChild(sel);
-      panel.appendChild(btn('✔ Confirmar la decisión del grupo', () => { const o = opDe(n, sel.value), fl = flagsAcum.slice(); (o.set || []).forEach(f => { if (fl.indexOf(f) < 0) fl.push(f); }); salaOp('DC_SALA_CERRAR', { nodo: n.id, opcion: o.id, to: sel.value === sug.o && sug.to, q: o.q, flags: fl }); }, 'background:#15803d')).id = 'sala-confirmar';
+      panel.appendChild(btn('✔ Confirmar la decisión del grupo', () => { const o = opDe(n, sel.value); let fl = flagsAcum.slice(); (o.set || []).forEach(f => { if (fl.indexOf(f) < 0) fl.push(f); }); if (e.rec) { const rr = recReplay(e, cerObj(e, v.cerradas).concat([{ n: n, o: o }])); fl = fl.filter(f => !/^R_/.test(f)).concat(recFlags(e, rr.r)); } salaOp('DC_SALA_CERRAR', { nodo: n.id, opcion: o.id, to: sel.value === sug.o && sug.to, q: o.q, flags: fl }); }, 'background:#15803d')).id = 'sala-confirmar';
     } else panel.appendChild(btn('⏹ Cerrar la situación y consolidar', async () => { await salaOp('DC_SALA_CERRAR', {}); SA.cons = true; SA.clave = ''; salaRender(SA.v); }, 'background:#b45309')).id = 'sala-cerrar';
     panel.appendChild(m);
   } else if (v.estado === 'REVISION') {
     panel.appendChild(salaRevision(v, ci.n)); const sg = siguienteIdx();
-    panel.appendChild(btn(sg < 0 ? '🏁 Finalizar la sala' : '▶ Siguiente situación', async () => { SA.cons = false; if (sg >= 0) iniciar(sg); else { const dec = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), p = puntuar(dec); salaOp('DC_SALA_FINALIZAR', { puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com }); } }, 'background:#0369a1')).id = 'sala-siguiente'; panel.appendChild(m);
+    panel.appendChild(btn(sg < 0 ? '🏁 Finalizar la sala' : '▶ Siguiente situación', async () => { SA.cons = false; if (sg >= 0) iniciar(sg); else { const dec = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), p = puntuar(dec), rp = penSala(e, dec); if (rp.pen) p.total = Math.max(0, p.total - rp.pen); salaOp('DC_SALA_FINALIZAR', { puntaje: p.total, seg: p.seg, mis: p.mis, rec: p.rec, com: p.com }); } }, 'background:#0369a1')).id = 'sala-siguiente'; panel.appendChild(m);
   } else {
     const dec = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), r = salaResultado(v, e, dec); panel.appendChild(el('h3', 'margin:8px 0', 'Resultado del grupo')); panel.appendChild(r.el);
     dec.forEach((d, k) => panel.appendChild(el('div', 'border-left:4px solid ' + QCOL[d.o.q] + ';padding:3px 8px;margin:4px 0;font-size:13px', (k + 1) + '. ' + d.n.titulo + ' · ' + QTXT[d.o.q] + ' — ' + d.o.txt)));
@@ -10594,7 +10638,7 @@ function salaPart(v) {
   /* CERRADA */
   const dg = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n); return { n: nd, o: opDe(nd, c.o) }; }), rg = salaResultado(v, e, dg); panel.appendChild(el('h3', 'margin:8px 0', 'Resultado del grupo')); panel.appendChild(rg.el);
   const dm = v.cerradas.map(c => { const nd = e.nodos.find(x => x.id === c.n), r = (v.mias || []).find(x => x.nodo === c.n), o = r && opDe(nd, r.opcion); return { n: nd, o: o || peor(nd), q: (o || peor(nd)).q, t: r ? r.t : nd.t, to: !r, j: r ? r.just : '(Sin respuesta)' }; });
-  if (v.yo !== 'OBSERVADOR') { const pm = puntuar(dm); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Su resultado individual: ' + pm.total + ' / 100 (' + nivel(pm.total) + ')')); const ms = el('div', 'font-size:12px;color:#94a3b8'); ms.id = 'sala-guardado'; panel.appendChild(ms);
+  if (v.yo !== 'OBSERVADOR') { const pm = puntuar(dm), rpm = penSala(e, dm); if (rpm.pen) pm.total = Math.max(0, pm.total - rpm.pen); panel.appendChild(el('h3', 'margin:10px 0 4px', 'Su resultado individual: ' + pm.total + ' / 100 (' + nivel(pm.total) + ')')); const ms = el('div', 'font-size:12px;color:#94a3b8'); ms.id = 'sala-guardado'; panel.appendChild(ms);
     let ya = false; try { ya = sessionStorage.getItem('ares_sala_' + v.id) === '1'; } catch (_) {}
     if (!ya) { try { sessionStorage.setItem('ares_sala_' + v.id, '1'); } catch (_) {} api('DC_GUARDAR', { variante: varSala(e, v).map(x => x.f).join(','), nivel: nivSala(v), escenario: v.caso, inicio: Date.now(), duracion: 0, puntaje: pm.total, seg: pm.seg, mis: pm.mis, rec: pm.rec, com: pm.com, decisiones: dm.map(x => ({ n: x.n.id, o: x.o.id, q: x.q, t: x.t, to: x.to ? 1 : 0, j: x.j })) }).then(r => { ms.textContent = r.status === 'success' ? '✔ Su intento quedó guardado en Mis intentos.' : 'No se pudo guardar: ' + (r.message || ''); }).catch(() => { ms.textContent = 'No se pudo guardar el intento.'; }); } else ms.textContent = 'Su intento ya fue guardado.'; }
   dg.forEach((d, k) => panel.appendChild(el('div', 'border-left:4px solid ' + QCOL[d.o.q] + ';padding:3px 8px;margin:4px 0;font-size:13px', (k + 1) + '. ' + d.n.titulo + ' · ' + QTXT[d.o.q] + ' — ' + d.o.txt)));
