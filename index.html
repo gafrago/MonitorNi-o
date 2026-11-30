@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbzk-QLg8X5PwAx_4xY7DDRJFwU0Gtj4Lt5JIPOj11VJH_m6akDAUyxCfx5Lm6GcfBf6rA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbygjc4uLtz37PNa70mRBP_XozNPUFyhMoQuYuOti_GxxEZc40dB8HPwY2E5gx358i7v/exec";
 
 
 ;
@@ -9952,7 +9952,7 @@ ESC.push(
 AUDS.splice(AUDS.length - 1, 0, ['PERSONAL', 'Conducción de personal'], ['COMBATE', 'Combate aéreo y terrestre (casos ficticios)']);
 const DQ = { 2: [2, 2, 1, 2], 1: [1, 0, 0, -1], 0: [-2, -2, -1, -2] };
 const FQ = { 2: 'Acertado.', 1: 'Aceptable, pero hay una opción mejor.', 0: 'Poco acertado: genera un riesgo mayor.' };
-const K = (id, titulo, sit, t, crit, ops, info) => N(id, titulo, sit, t, crit, ops.map((x, i) => O('abc'[i], x[0], x[1], x[3] || DQ[x[1]], x[2] || FQ[x[1]])), info ? { info: info } : {});
+const K = (id, titulo, sit, t, crit, ops, info) => N(id, titulo, sit, t, crit, ops.map((x, i) => O('abcd'[i], x[0], x[1], x[3] || DQ[x[1]], x[2] || FQ[x[1]])), info ? { info: info } : {});
 const C = (id, aud, nombre, intro, nodos) => ({ id: id, aud: aud, nombre: nombre, dur: '10-15 min', intro: intro, nodos: nodos });
 ESC.push(
 C('HIDR_EVAC', 'BASE', 'Evacuación de un barrio con apoyo de la base', 'Defensa Civil pide apoyo a la base durante una crecida. Usted es el Jefe de Operaciones. Los datos son ficticios.', [
@@ -10126,6 +10126,171 @@ C('COMB_CONV', 'COMBATE', 'Convoy terrestre: contacto en la ruta', 'Caso fictici
   ['Descansar e informar mañana.', 1],
   ['No informar para evitar problemas.', 0]])])
 );
+/* ---- Casos concretos de la unidad y decisiones dificiles (toda opcion defendible tiene un costo) ---- */
+AUDS.splice(AUDS.length - 1, 0, ['DILEMA', 'Decisiones difíciles (toda opción tiene un costo)']);
+const PROF = [[2, -1, 0, 1], [-1, 2, 1, 0], [0, 1, -1, 2], [1, 0, 2, -1]];
+const KD = (id, titulo, sit, t, crit, ops) => { let r = 0; return N(id, titulo, sit, t, crit, ops.map((x, i) => O('abcd'[i], x[0], x[1], x[3] || (x[1] === 2 ? PROF[(r++) % 4] : [-2, -2, -2, -2]), x[2])), { dil: true }); };
+const CRIT_DIL = 'No hay una opción sin costo: se elige la que se pueda defender, se asume el costo, se lo comunica y se deja constancia.';
+ESC.push(
+C('BASE_COMBUSTIBLE', 'BASE', 'Tormenta, corte de energía y combustible racionado', 'Una tormenta eléctrica cortó la energía comercial. Los radares deben operar las 24 horas y los generadores dependen de un combustible racionado en todo el país. Usted es el Jefe de Operaciones. Los datos son ficticios.', [
+ KD('f1', 'Ocho horas de combustible', 'Quedan 8 horas de combustible, es fin de semana y no hay reabastecimiento programado. La base superior podría enviar más, pero eso reduce la reserva de los otros radares y generadores. Si apaga el radar ahorra combustible, pero pierde la vigilancia.', 120, CRIT_DIL, [
+  ['Pedir más combustible a la base superior y seguir operando con el radar encendido.', 2, 'Defendible. Costo: reduce la reserva de otras estaciones y depende de que el envío llegue a tiempo.', [0, 2, -2, 1]],
+  ['Apagar el radar hasta que pase la tormenta, con autorización del escalón superior, para conservar combustible.', 2, 'Defendible. Costo: se pierde la vigilancia durante horas y hay que asumir ese vacío por escrito.', [1, -2, 2, 0]],
+  ['Reducir la carga: apagar todo lo no esencial, dejar solo radar y comunicaciones, y consultar al escalón superior.', 2, 'Defendible. Costo: sin redundancia, si falla un equipo no hay respaldo, y puede no alcanzar el ahorro.', [-1, 1, 1, 1]],
+  ['Seguir como está sin avisar, para no preocupar, y ver qué pasa.', 0, 'Poco acertado: el combustible se agota sin plan ni aviso y la estación puede caer de golpe.']]),
+ K('f2', 'Informar', 'Pasan dos horas y la tormenta sigue. Otras estaciones preguntan cómo está usted.', 60, 'Se informa el estado real y el plan, con el consumo y la hora estimada de agotamiento.', [
+  ['Informar al escalón superior y a las demás estaciones el combustible restante, el consumo y la hora estimada de agotamiento.', 2],
+  ['Informar solo cuando se resuelva.', 1, 'Los demás deciden sin saber lo que usted sabe.'],
+  ['Decir que está todo bien para evitar que le pidan combustible.', 0, 'Se ocultan datos que afectan a otras estaciones.']]),
+ KD('f3', 'A las cuatro horas', 'Quedan cuatro horas de combustible. La tormenta no cede y el reabastecimiento no llegaría antes de seis horas.', 90, CRIT_DIL, [
+  ['Pasar a modo mínimo: radar solo en las horas críticas y apagado el resto, con autorización del escalón superior.', 2, 'Defendible. Costo: ventanas sin vigilancia.', [0, -1, 2, 1]],
+  ['Mantener el radar continuo y pedir autorización para usar la reserva de emergencia, aunque la estación quede sin margen.', 2, 'Defendible. Costo: la estación queda sin margen ante cualquier imprevisto.', [-1, 2, -2, 1]],
+  ['Retirar combustible de otra unidad sin autorización.', 0, 'Poco acertado: traslada el problema a otra estación y sin autorización.']]),
+ K('f4', 'Después de la tormenta', 'Vuelve la energía comercial. Hay que cerrar el evento.', 90, 'Se registra, se informa el consumo y se propone una reserva mínima y un procedimiento para casos futuros.', [
+  ['Elevar un informe de consumo y decisiones tomadas, con una propuesta de reserva mínima y de procedimiento.', 2],
+  ['Informar de palabra.', 1],
+  ['No informar.', 0]])]),
+C('BASE_RELEVO', 'BASE', 'Centinela enfermo, tormenta y relevo riesgoso', 'En plena tormenta, un centinela de un puesto aislado pide ser evacuado porque se siente mal. Usted es el Jefe de Operaciones. Los datos son ficticios.', [
+ KD('r1', 'El pedido', 'Para reemplazarlo hay que ir a buscar al relevo en vehículo por un camino anegado y con rayos: un accidente es posible. Si no se hace nada, el centinela sigue enfermo en su puesto.', 90, CRIT_DIL, [
+  ['Enviar a buscar al relevo con un conductor experimentado, ruta definida y comunicación permanente.', 2, 'Defendible. Costo: se expone al conductor y al relevo a un accidente.', [-1, 2, 0, 1]],
+  ['Reemplazarlo con personal de otro puesto cercano, dejando ese puesto cubierto de forma reducida.', 2, 'Defendible. Costo: se debilita la vigilancia en otro punto.', [1, -1, 0, 0]],
+  ['Mantenerlo en el puesto con control por radio y asesoramiento de sanidad hasta que amaine.', 2, 'Defendible. Costo: su estado de salud puede empeorar.', [-2, 1, 1, 0]],
+  ['Autorizarlo a dejar el puesto sin reemplazo.', 0, 'Poco acertado: el puesto queda sin cubrir y sin que nadie lo sepa.']]),
+ K('r2', 'Evaluar a distancia', 'El centinela describe mareos y sudoración. Hay un enfermero en la base.', 60, 'Se evalúa con sanidad para decidir con información y no por intuición.', [
+  ['Pasar el caso a sanidad por radio o teléfono, pedir que le tomen los signos y decidir con su orientación.', 2],
+  ['Decidir según cómo suena.', 1, 'Sin información médica la decisión es a ciegas.'],
+  ['Pedirle que aguante sin evaluarlo.', 0, 'Se desatiende un posible problema serio.']]),
+ KD('r3', 'Empeora', 'Sanidad indica que los síntomas pueden ser graves y recomienda evacuar. Sigue la tormenta y la ambulancia no puede llegar al puesto por el camino.', 90, CRIT_DIL, [
+  ['Evacuarlo ya en el vehículo disponible, con conductor y acompañante, avisando al hospital.', 2, 'Defendible. Costo: riesgo de accidente en el traslado.', [-1, 1, 0, 1]],
+  ['Esperar la ambulancia en el puesto, con asistencia de sanidad por radio y un acompañante.', 2, 'Defendible. Costo: demora y mayor riesgo para el enfermo.', [1, 0, 1, 0]],
+  ['Esperar a que pare la tormenta.', 0, 'Poco acertado: se demora la atención ante un riesgo serio.']]),
+ K('r4', 'Parte y revisión', 'Pasado el episodio hay que cerrarlo.', 60, 'Se deja constancia de la decisión, de los riesgos asumidos y se revisa el procedimiento.', [
+  ['Hacer un parte escrito con cronología, decisión, riesgos asumidos y revisión del procedimiento de relevo con mal tiempo.', 2],
+  ['Hacer un parte breve.', 1],
+  ['No hacer parte.', 0]])]),
+C('BASE_HERIDO', 'BASE', 'Herido grave y ambulancia en mal estado', 'Un soldado se hirió gravemente y debe llegar al hospital, a 40 km. Llueve y el camino es malo. Usted es el Jefe de Operaciones. Los datos son ficticios.', [
+ KD('h1', 'Ambulancia con fallas', 'La ambulancia de la base tiene los frenos con desgaste y no tiene el equipo de oxígeno completo. Hay un vehículo en mejor estado, sin equipamiento médico.', 90, CRIT_DIL, [
+  ['Trasladarlo en la ambulancia con un conductor experimentado, velocidad prudente y aviso al hospital.', 2, 'Defendible. Costo: riesgo de falla en la ruta y atención limitada durante el viaje.', [-1, 1, 0, 1]],
+  ['Trasladarlo en el vehículo en mejor estado con un enfermero, sin equipo de ambulancia.', 2, 'Defendible. Costo: sin equipamiento médico durante el traslado.', [1, 1, 0, 0]],
+  ['Pedir una ambulancia civil o a los bomberos y esperar estabilizándolo.', 2, 'Defendible. Costo: demora con riesgo para el herido.', [1, -1, 1, 0]],
+  ['Esperar a reparar la ambulancia.', 0, 'Poco acertado: la reparación puede tardar más de lo que el herido resiste.']]),
+ K('h2', 'Estabilizar', 'Mientras se decide, el herido sigue sangrando.', 60, 'Se controla la hemorragia, se inmoviliza, se lo abriga y se registran signos y hora.', [
+  ['Controlar la hemorragia con presión directa, inmovilizar, abrigarlo y registrar signos y hora.', 2],
+  ['Esperar la ambulancia sin hacer nada para no empeorarlo.', 1, 'Lo seguro es controlar la hemorragia con lo que sabe hacer.'],
+  ['Moverlo sin inmovilizar para ganar tiempo.', 0, 'Puede agravar las lesiones.']]),
+ KD('h3', 'Camino cortado', 'A mitad de ruta el camino está anegado en un tramo de 50 metros.', 90, CRIT_DIL, [
+  ['Reconocer la profundidad e intentar cruzar con la ambulancia.', 2, 'Defendible. Costo: riesgo de quedar varados con el herido.', [-1, 2, 0, 0]],
+  ['Volver a la base y pedir un medio aéreo.', 2, 'Defendible. Costo: demora y dependencia del clima para volar.', [1, -1, 1, 1]],
+  ['Esperar a que baje el agua.', 0, 'Poco acertado: no hay tiempo ni certeza de cuándo bajará.']]),
+ K('h4', 'Informe', 'El herido llegó al hospital. Hay que informar.', 60, 'Se informa a quien corresponde, incluido el estado de la ambulancia, para que se corrija.', [
+  ['Informar a la superioridad y a la familia por los canales, registrar el estado de la ambulancia y pedir su reparación.', 2],
+  ['Informar solo al hospital.', 1],
+  ['No informar sobre el estado de la ambulancia.', 0]])]),
+C('DIL_VUELO', 'DILEMA', 'Vuelo sanitario con tiempo marginal', 'Piden un traslado aeromédico urgente de un civil grave. Usted decide como Jefe de Operaciones. Caso ficticio.', [
+ KD('n1', 'El pedido', 'El pronóstico en el destino está por debajo de los mínimos y podría mejorar en dos horas. Es posible que el paciente no resista tanto tiempo.', 90, CRIT_DIL, [
+  ['Esperar la ventana de mejora y reevaluar cada 30 minutos, aunque el paciente empeore.', 2, 'Defendible. Costo: la demora puede costar la vida del paciente.'],
+  ['Negar el vuelo y gestionar un traslado terrestre o por otro medio.', 2, 'Defendible. Costo: traslado más lento e incierto.'],
+  ['Autorizar el vuelo por debajo de los mínimos porque se trata de una vida.', 0, 'Poco acertado: viola los mínimos y pone en riesgo a la tripulación, al paciente y a la misión.']]),
+ KD('n2', 'La tripulación se ofrece', 'La tripulación dice que quiere intentar el vuelo y asume el riesgo.', 60, CRIT_DIL, [
+  ['Mantener la decisión según los mínimos y explicar las razones.', 2, 'Defendible. Costo: tensión con la tripulación y sensación de abandonar al paciente.'],
+  ['Escuchar el plan y evaluar una alternativa dentro de los mínimos (otra ruta u otro aeródromo).', 2, 'Defendible. Costo: tiempo, y puede no existir una alternativa.'],
+  ['Dejar que decida la tripulación sin intervenir.', 0, 'Poco acertado: la responsabilidad de la decisión no se delega.']]),
+ KD('n3', 'Si el paciente fallece', 'Mientras se esperaba, el paciente falleció. La familia reclama.', 90, CRIT_DIL, [
+  ['Explicar con transparencia lo decidido y por qué, con acompañamiento de la autoridad competente.', 2, 'Defendible. Costo: asumir críticas y el dolor de la familia.'],
+  ['Dejar que informe la autoridad civil y limitarse a un parte técnico.', 2, 'Defendible. Costo: parece distante e insensible.'],
+  ['Atribuir la demora a otro organismo.', 0, 'Poco acertado: se traslada una responsabilidad propia.']])]),
+C('DIL_TRIAJE', 'DILEMA', 'Un lugar y dos heridos', 'Hay un solo medio de evacuación con lugar para un herido. Caso ficticio.', [
+ KD('n1', 'Elegir a quién', 'Hay dos heridos: un soldado de la base, grave pero con buenas chances si llega en una hora, y un civil muy grave con pocas chances aun con evacuación inmediata.', 90, CRIT_DIL, [
+  ['Evacuar a quien tiene más probabilidades de sobrevivir con la evacuación inmediata, según el criterio de triaje de sanidad.', 2, 'Defendible. Costo: el otro herido queda con menos chances.'],
+  ['Evacuar al civil por ser el más grave.', 2, 'Defendible. Costo: el soldado puede empeorar y la evacuación del civil puede ser en vano.'],
+  ['Evacuar al soldado por ser personal de la base.', 0, 'Poco acertado: la pertenencia no es un criterio médico.']]),
+ KD('n2', 'Sobrecarga', 'El conductor propone llevar a los dos en el mismo vehículo, que no está preparado para eso.', 60, CRIT_DIL, [
+  ['Llevar a ambos con un acompañante sanitario, a velocidad moderada, asumiendo el riesgo.', 2, 'Defendible. Costo: mayor riesgo en el traslado para ambos.'],
+  ['Evacuar a un solo herido y pedir un segundo medio para el otro.', 2, 'Defendible. Costo: el otro espera más.'],
+  ['Cargar a ambos y ordenar velocidad máxima.', 0, 'Poco acertado: suma riesgos sin control.']]),
+ KD('n3', 'Explicar la decisión', 'Los familiares de ambos preguntan por qué se eligió así.', 90, CRIT_DIL, [
+  ['Explicar con claridad el criterio médico usado y registrar la decisión.', 2, 'Defendible. Costo: dolor y reclamos, aun con la decisión explicada.'],
+  ['Derivar las consultas a sanidad y a la autoridad civil.', 2, 'Defendible. Costo: se percibe distancia.'],
+  ['No dar explicaciones.', 0, 'Poco acertado: el silencio agrava el conflicto.']])]),
+C('DIL_AGUA', 'DILEMA', 'Racionar agua con la población evacuada', 'La base tiene agua para cuatro días y llegan 300 evacuados. Caso ficticio.', [
+ KD('n1', 'El reparto', 'Los evacuados piden agua. El personal de la base la necesita para mantener su capacidad.', 90, CRIT_DIL, [
+  ['Compartir el agua por partes iguales y pedir reposición urgente.', 2, 'Defendible. Costo: la base queda con una reserva muy baja.'],
+  ['Dar a los evacuados una cantidad mínima y mantener la reserva de la base mientras se pide ayuda.', 2, 'Defendible. Costo: los evacuados sufren carencias.'],
+  ['Negar el agua porque no es responsabilidad de la base.', 0, 'Poco acertado: se desatiende a personas en riesgo.']]),
+ KD('n2', 'Tensión', 'Un grupo de evacuados reclama más agua y hay tensión.', 60, CRIT_DIL, [
+  ['Reunir a sus referentes, explicar la situación y fijar un reparto visible.', 2, 'Defendible. Costo: requiere tiempo y no evita el descontento.'],
+  ['Reforzar la guardia y mantener el reparto sin discutirlo.', 2, 'Defendible. Costo: aumenta la tensión.'],
+  ['Ceder el agua del personal sin avisar al mando.', 0, 'Poco acertado: compromete la capacidad sin autorización.']]),
+ KD('n3', 'Reserva en el límite', 'El mando pide mantener la capacidad operativa y la reserva ya está en 20 %.', 90, CRIT_DIL, [
+  ['Informar que la reserva llegó al límite y pedir al mando una decisión sobre las prioridades.', 2, 'Defendible. Costo: expone una dificultad ante el mando.'],
+  ['Reducir las actividades de la base para ahorrar agua y avisar.', 2, 'Defendible. Costo: menos capacidad operativa.'],
+  ['Ocultar el nivel para no preocupar.', 0, 'Poco acertado: se ocultan datos críticos.']])]),
+C('DIL_TURNO', 'DILEMA', 'Experiencia cansada o novatos', 'Un puesto crítico necesita cobertura nocturna. Caso ficticio.', [
+ KD('n1', 'Quién cubre', 'Los únicos con experiencia llevan 16 horas de servicio. Los otros son nuevos, con poca experiencia.', 90, CRIT_DIL, [
+  ['Mantener a los experimentados dos horas más y relevarlos después con novatos supervisados.', 2, 'Defendible. Costo: aumenta el cansancio de los experimentados.'],
+  ['Relevarlos ya con novatos y un supervisor a distancia.', 2, 'Defendible. Costo: mayor riesgo de error.'],
+  ['Mantener a los experimentados toda la noche.', 0, 'Poco acertado: el agotamiento aumenta el riesgo de errores graves.']]),
+ KD('n2', 'Un error', 'Un novato comete un error menor.', 60, CRIT_DIL, [
+  ['Corregirlo en el momento, explicar el procedimiento y registrar.', 2, 'Defendible. Costo: presión sobre alguien con poca experiencia.'],
+  ['Relevarlo y poner a un experto cansado.', 2, 'Defendible. Costo: el cansancio aumenta el riesgo.'],
+  ['Ignorar el error.', 0, 'Poco acertado: el error se repetirá.']]),
+ KD('n3', 'El agotado que dice estar bien', 'Un experimentado dice estar bien, pero se nota agotado.', 60, CRIT_DIL, [
+  ['Relevarlo igualmente y dejar constancia.', 2, 'Defendible. Costo: su disgusto y menos personal con experiencia.'],
+  ['Dejarlo continuar con un control adicional.', 2, 'Defendible. Costo: el riesgo de error persiste.'],
+  ['Confiar en lo que dice.', 0, 'Poco acertado: se ignora lo que se ve.']])]),
+C('DIL_VERDAD', 'DILEMA', 'Informar un error propio', 'Un error de su sección tuvo consecuencias. Caso ficticio.', [
+ KD('n1', 'El error', 'Se detecta que un error de su sección retrasó 40 minutos un aviso de alerta. Nadie resultó afectado.', 90, CRIT_DIL, [
+  ['Informar de inmediato al escalón superior con el detalle del error.', 2, 'Defendible. Costo: posible sanción a su sección y daño a su imagen.'],
+  ['Corregir primero el procedimiento y luego informar con el plan de mejora.', 2, 'Defendible. Costo: demora en informar.'],
+  ['No informar porque no hubo consecuencias.', 0, 'Poco acertado: se pierde la oportunidad de corregir y se oculta un hecho.']]),
+ KD('n2', 'El responsable', 'El subordinado responsable pide que no se informe su nombre.', 90, CRIT_DIL, [
+  ['Informar los hechos objetivos sin exponer innecesariamente al subordinado, y garantizar su derecho a ser escuchado.', 2, 'Defendible. Costo: el subordinado queda disconforme.'],
+  ['Informar su nombre porque el reglamento lo exige.', 2, 'Defendible. Costo: la confianza del grupo se resiente.'],
+  ['Aceptar su pedido y omitir el hecho.', 0, 'Poco acertado: se oculta información a la superioridad.']]),
+ KD('n3', 'Lecciones aprendidas', 'En la reunión otro jefe minimiza el error.', 60, CRIT_DIL, [
+  ['Exponer el error con datos y proponer cambios.', 2, 'Defendible. Costo: incomodidad con el otro jefe.'],
+  ['Presentar el error en general sin entrar en detalles.', 2, 'Defendible. Costo: se pierde parte de la lección.'],
+  ['Dejar pasar el comentario.', 0, 'Poco acertado: se cierra el tema sin aprender.']])]),
+C('DIL_PUENTE', 'DILEMA', 'Puente dañado después de la crecida', 'El puente de acceso a la base mostró una grieta. Caso ficticio.', [
+ KD('n1', 'Abrir o cerrar', 'Es la única vía para una localidad de 800 personas. Un técnico todavía no lo revisó.', 90, CRIT_DIL, [
+  ['Cerrarlo al tráfico pesado y dejar pasar vehículos livianos con control.', 2, 'Defendible. Costo: riesgo de falla con una carga inesperada.'],
+  ['Cerrarlo por completo hasta una inspección técnica.', 2, 'Defendible. Costo: la localidad queda aislada.'],
+  ['Dejarlo abierto hasta que lo revise un técnico.', 0, 'Poco acertado: se acepta un riesgo estructural sin control.']]),
+ KD('n2', 'La ambulancia', 'Una ambulancia de la localidad pide cruzar con un paciente grave.', 45, CRIT_DIL, [
+  ['Permitir el cruce con control, a baja velocidad y de a un vehículo.', 2, 'Defendible. Costo: riesgo de falla durante el cruce.'],
+  ['Mantener el cierre y coordinar el traslado por otra ruta.', 2, 'Defendible. Costo: demora para el paciente.'],
+  ['Dejar que decida el conductor.', 0, 'Poco acertado: la decisión no se delega.']]),
+ KD('n3', 'La presión', 'La inspección permite reabrir con restricciones, pero hay presión para abrirlo sin ellas.', 90, CRIT_DIL, [
+  ['Reabrir solo con las restricciones técnicas.', 2, 'Defendible. Costo: críticas y presión.'],
+  ['Postergar la reapertura hasta una evaluación más completa.', 2, 'Defendible. Costo: más tiempo de aislamiento.'],
+  ['Reabrir sin restricciones.', 0, 'Poco acertado: se ignora la recomendación técnica.']])]),
+C('DIL_ORDEN', 'DILEMA', 'Una orden que no se ajusta a la situación', 'El escalón superior da una orden que la situación local desaconseja. Caso ficticio.', [
+ KD('n1', 'Vuelo de instrucción', 'Se ordena mantener un vuelo de instrucción, pero la meteorología empeora y su instructor lo considera inseguro.', 90, CRIT_DIL, [
+  ['Informar al escalón superior con datos y pedir confirmación de la orden.', 2, 'Defendible. Costo: demora y quedar expuesto a una respuesta negativa.'],
+  ['Suspender el vuelo bajo su responsabilidad y avisar de inmediato con los motivos.', 2, 'Defendible. Costo: asumir la responsabilidad de no cumplir y sus consecuencias.'],
+  ['Cumplir sin informar la preocupación.', 0, 'Poco acertado: se calla una información de seguridad.']]),
+ KD('n2', 'Insisten', 'El escalón superior insiste: se cumple.', 60, CRIT_DIL, [
+  ['Cumplir con los mínimos de seguridad reforzados y dejar constancia de la objeción.', 2, 'Defendible. Costo: riesgo residual y fricción con el superior.'],
+  ['Suspender el vuelo y presentar la fundamentación por escrito.', 2, 'Defendible. Costo: posible sanción.'],
+  ['Ordenar el vuelo sin cambios ni constancia.', 0, 'Poco acertado: no se deja registro del riesgo.']]),
+ KD('n3', 'La revisión', 'Pasado el evento, se le pide explicar su decisión.', 90, CRIT_DIL, [
+  ['Presentar la cronología, los datos y las normas aplicables.', 2, 'Defendible. Costo: tensión con el superior.'],
+  ['Aceptar la responsabilidad sin discutir.', 2, 'Defendible. Costo: se pierde la oportunidad de corregir el procedimiento.'],
+  ['Culpar al instructor.', 0, 'Poco acertado: se traslada una responsabilidad propia.']])]),
+C('DIL_REPLIEGUE', 'COMBATE', 'Mantener la posición o replegarse', 'Caso ficticio. Usted es jefe de una sección que ocupa una posición de importancia.', [
+ KD('n1', 'Fuego sostenido', 'La sección recibe fuego sostenido, tiene dos heridos y munición para 30 minutos. El refuerzo tardará una hora.', 45, CRIT_DIL, [
+  ['Mantener la posición y pedir apoyo, aceptando más bajas.', 2, 'Defendible. Costo: más bajas y riesgo de perder la sección.'],
+  ['Replegarse en orden a la posición secundaria, cediendo la posición.', 2, 'Defendible. Costo: se pierde la posición y el enemigo gana terreno.'],
+  ['Replegarse sin avisar al escalón superior.', 0, 'Poco acertado: se abandona sin informar y se pierde la coordinación.']]),
+ KD('n2', 'Un herido que no camina', 'Uno de los heridos no puede caminar y el repliegue exige moverse rápido.', 45, CRIT_DIL, [
+  ['Cargarlo con cobertura, reduciendo la velocidad del repliegue.', 2, 'Defendible. Costo: mayor exposición de toda la sección.'],
+  ['Dejarlo con un sanitario y medio de comunicación para recuperarlo después.', 2, 'Defendible. Costo: riesgo de que sea capturado o muera.'],
+  ['Dejarlo solo, sin cobertura.', 0, 'Poco acertado: se abandona a una persona.']]),
+ KD('n3', 'La orden de retomar', 'El escalón superior ordena retomar la posición con la mitad de los medios.', 60, CRIT_DIL, [
+  ['Cumplir con un plan mínimo y reportar la limitación de medios.', 2, 'Defendible. Costo: riesgo de fracaso y de bajas.'],
+  ['Pedir confirmación indicando que el medio actual no alcanza.', 2, 'Defendible. Costo: demora ante una orden.'],
+  ['Cumplir sin informar la limitación.', 0, 'Poco acertado: se oculta información crítica.']])])
+);
 /* ---- Motor ---- */
 const DIMS = [['seg', 'Seguridad del personal y medios'], ['mis', 'Continuidad de la misión'], ['rec', 'Uso de recursos'], ['com', 'Comunicación y coordinación']];
 const escPorId = id => ESC.find(e => e.id === id);
@@ -10139,6 +10304,8 @@ function puntuar(dec) {
   dd.total = Math.round(v.reduce((a, b) => a + b, 0) / v.length); return dd;
 }
 const nivel = p => p >= 85 ? 'Muy bueno' : p >= 65 ? 'Bueno' : p >= 40 ? 'A mejorar' : 'Deficiente';
+const qt = (n, q) => n && n.dil && q === 2 ? 'defendible, con un costo asumido' : QTXT[q].toLowerCase();
+const DILTXT = '⚖ Decisión difícil: ninguna opción es gratuita. Elija la que pueda defender y asuma su costo.';
 const QTXT = ['Deficiente', 'Aceptable', 'Óptima'], QCOL = ['#ef4444', '#f59e0b', '#22c55e'];
 /* ---- Interfaz ---- */
 const $ = id => document.getElementById(id);
@@ -10192,6 +10359,7 @@ function nodo() {
   const rel = el('div', 'font-weight:bold;color:#fbbf24'); rel.id = 'caso-reloj'; panel.appendChild(rel);
   panel.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); panel.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
   n.agrega.forEach(a => { if ((a.si && S.flags[a.si]) || (a.no && !S.flags[a.no])) panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
+  if (n.dil) { const bd = el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #f97316;background:#2a1708;font-size:13px;color:#fdba74', DILTXT); bd.id = 'caso-dil'; panel.appendChild(bd); }
   extras(S.esc, S.i, f => S.flags[f]).forEach(t => panel.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fbbf24;font-weight:bold', t)));
   if (S.niv === 'B') panel.appendChild(el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #38bdf8;background:#0b2239;font-size:13px', 'Ayuda (nivel Básico): ' + n.crit));
   if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); panel.appendChild(bx); }
@@ -10211,8 +10379,9 @@ function resolver(id, just, tout) {
   cab(S.esc.nombre); const c = QCOL[o.q];
   panel.appendChild(el('h3', 'margin:6px 0;color:#7dd3fc', n.titulo));
   if (tout) panel.appendChild(el('div', 'background:#7f1d1d;padding:6px 10px;border-radius:6px;margin-bottom:6px', '⏱ Se agotó el tiempo. Se aplicó la opción de omisión (la peor).'));
-  const r = el('div', 'border:2px solid ' + c + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'caso-resultado'; r.appendChild(el('div', 'font-weight:bold;color:' + c, 'Decisión ' + QTXT[o.q].toLowerCase())); r.appendChild(el('div', 'margin:4px 0', (tout ? 'Aplicada: ' : 'Usted eligió: ') + o.txt)); r.appendChild(el('div', '', o.fb)); panel.appendChild(r);
-  if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
+  const r = el('div', 'border:2px solid ' + c + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'caso-resultado'; r.appendChild(el('div', 'font-weight:bold;color:' + c, 'Decisión ' + qt(n, o.q))); r.appendChild(el('div', 'margin:4px 0', (tout ? 'Aplicada: ' : 'Usted eligió: ') + o.txt)); r.appendChild(el('div', '', o.fb)); panel.appendChild(r);
+  if (n.dil) { if (o.q < 2) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Había opciones defendibles, cada una con su costo: ' + n.op.filter(x => x.q === 2).map(x => x.txt).join(' / '))); }
+  else if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) panel.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
   panel.appendChild(el('div', 'margin:6px 0;color:#cbd5e1;font-style:italic', 'Criterio: ' + n.crit));
   if (n.info.length) { const bx = el('div', 'margin:6px 0'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Sobre los informes recibidos:')); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); panel.appendChild(bx); }
   const sg = siguiente(S.esc, S.i, S.flags), b = btn(sg < 0 ? 'Ver resultado final ▶' : 'Siguiente situación ▶', () => { if (sg < 0) final(); else { S.i = sg; nodo(); } }, 'background:#0369a1'); b.id = 'caso-sig'; panel.appendChild(b);
@@ -10348,14 +10517,16 @@ function salaLista(v) { const c = el('div', 'margin:6px 0;font-size:13px'); c.id
 function salaCaja(v, n) {   // situacion tal como la ven los participantes
   const f = el('div'); f.appendChild(el('h3', 'margin:8px 0 4px;color:#7dd3fc', n.titulo)); f.appendChild(el('p', 'line-height:1.5;margin:4px 0', n.sit));
   n.agrega.forEach(a => { if ((a.si && v.flags.indexOf(a.si) >= 0) || (a.no && v.flags.indexOf(a.no) < 0)) f.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fca5a5', a.txt)); });
+  if (n.dil) f.appendChild(el('p', 'margin:6px 0;padding:4px 8px;border-left:3px solid #f97316;background:#2a1708;font-size:13px;color:#fdba74', DILTXT));
   { const cj = nodoDe(v); if (cj) extras(cj.e, cj.i, x => v.flags.indexOf(x) >= 0).forEach(t => f.appendChild(el('p', 'line-height:1.5;margin:4px 0;color:#fbbf24;font-weight:bold', t))); }
   if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); f.appendChild(bx); } return f;
 }
 function salaBarra() { const w = el('div', 'height:10px;background:#1e293b;border-radius:5px;margin:6px 0;overflow:hidden'), f = el('div', 'height:100%;width:100%;background:#22c55e'); f.id = 'sala-barra'; w.appendChild(f); const r = el('div', 'font-weight:bold;color:#fbbf24'); r.id = 'sala-reloj'; const c = el('div'); c.appendChild(w); c.appendChild(r); return c; }
 function salaRevision(v, n) {   // decision del grupo + devolucion + respuestas de todos
   const cer = v.cerradas.find(c => c.n === v.nodo) || v.cerradas[v.cerradas.length - 1], o = cer && opDe(n, cer.o), cont = el('div'); if (!cer || !o) return cont;
-  const r = el('div', 'border:2px solid ' + QCOL[o.q] + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'sala-decision'; r.appendChild(el('div', 'font-weight:bold;color:' + QCOL[o.q], 'Decisión del grupo: ' + QTXT[o.q].toLowerCase() + (cer.to ? ' (tiempo agotado)' : ''))); r.appendChild(el('div', 'margin:4px 0', o.txt)); r.appendChild(el('div', '', o.fb)); cont.appendChild(r);
-  if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
+  const r = el('div', 'border:2px solid ' + QCOL[o.q] + ';border-radius:8px;padding:8px;margin:6px 0'); r.id = 'sala-decision'; r.appendChild(el('div', 'font-weight:bold;color:' + QCOL[o.q], 'Decisión del grupo: ' + qt(n, o.q).toLowerCase() + (cer.to ? ' (tiempo agotado)' : ''))); r.appendChild(el('div', 'margin:4px 0', o.txt)); r.appendChild(el('div', '', o.fb)); cont.appendChild(r);
+  if (n.dil) { if (o.q < 2) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Había opciones defendibles, cada una con su costo: ' + n.op.filter(x => x.q === 2).map(x => x.txt).join(' / '))); }
+  else if (o.q < 2) { const bm = n.op.find(x => x.q === 2); if (bm) cont.appendChild(el('div', 'color:#86efac;margin:4px 0', 'Mejor opción: ' + bm.txt)); }
   cont.appendChild(el('div', 'margin:6px 0;color:#cbd5e1;font-style:italic', 'Criterio: ' + n.crit));
   if (n.info.length) { const bx = el('div', 'margin:6px 0'); n.info.forEach(x => bx.appendChild(el('div', 'color:' + (x.f ? '#86efac' : '#fca5a5'), (x.f ? '✔ Era fiable: ' : '✘ Era falso o inexacto: ') + x.txt))); cont.appendChild(bx); }
   const rs = el('div', 'margin-top:6px'); rs.id = 'sala-respuestas'; rs.appendChild(el('b', '', 'Respuestas del equipo')); (v.respuestas || []).forEach(x => { const op = opDe(n, x.opcion), f = el('div', 'border-left:3px solid ' + (op ? QCOL[op.q] : '#64748b') + ';padding:3px 8px;margin:4px 0;font-size:13px'); f.appendChild(el('div', 'font-weight:bold', x.nombre + ' (' + rolTxt(x.rol) + ') · ' + (op ? QTXT[op.q] : '') + ' · ' + x.t + ' s')); f.appendChild(el('div', '', op ? op.txt : x.opcion)); f.appendChild(el('div', 'color:#94a3b8', 'Justificación: ' + (x.just || '-'))); rs.appendChild(f); }); if (!(v.respuestas || []).length) rs.appendChild(el('div', 'color:#94a3b8', 'Nadie respondió.')); cont.appendChild(rs); return cont;
