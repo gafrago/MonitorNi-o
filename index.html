@@ -326,7 +326,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbx4cVLxpK7YyClj8Qd0a4q0L2NPPGswFe3yTB7JXRcHHf4ElpP3H6FVX4xbi5MaYJ7jBw/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbySDK6F1Z1Be-f-4Kswt3w_qrrnTX1WG3jQPoCUnxc0FwysjHmma03fmJd9-DbfzOWmqQ/exec";
 
 
 ;
@@ -10356,32 +10356,78 @@ async function api(accion, extra) {
 }
 const fh = ms => { try { return new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-let panel = null, S = null, escala = 1, ultimo = '', misCache = [];
+let panel = null, S = null, escala = 1, ultimo = '', misCache = [], asigCache = null, prevOverflow = '';
 function parar() { if (S && S.timer) { clearInterval(S.timer); S.timer = null; } }
-function cerrar() { parar(); try { salaParar(); } catch (_) {} S = null; if (panel) { panel.remove(); panel = null; } }
-function abrir() { if (panel) { cerrar(); return; } if (!hab()) return; panel = el('div', 'position:fixed;top:50px;left:50%;transform:translateX(-50%);width:min(780px,96vw);max-height:88vh;overflow:auto;z-index:9100;background:#0f172a;color:#e2e8f0;border:2px solid #38bdf8;border-radius:10px;padding:14px;font-size:14px'); panel.id = 'caso-panel'; document.body.appendChild(panel); menu(); }
+function cerrar() { parar(); try { salaParar(); } catch (_) {} S = null; if (panel) { panel.remove(); panel = null; } try { document.body.style.overflow = prevOverflow; } catch (_) {} }
+function abrir() { if (panel) { cerrar(); return; } if (!hab()) return; panel = el('div', 'position:fixed;top:0;left:0;right:0;bottom:0;overflow:auto;z-index:9100;background:#0f172a;color:#e2e8f0;padding:14px max(14px,calc((100vw - 860px)/2)) 40px;font-size:15px;box-sizing:border-box;-webkit-overflow-scrolling:touch'); panel.id = 'caso-panel'; try { prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; } catch (_) {} document.body.appendChild(panel); menu(); }
 function btn(txt, fn, css) { const b = el('button', 'margin:3px;padding:7px 12px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#fff;cursor:pointer;' + (css || ''), txt); b.type = 'button'; b.onclick = fn; return b; }
-function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'); h.appendChild(el('b', 'font-size:16px;color:#7dd3fc', titulo)); const d = el('span'); if (extra) d.appendChild(extra); d.appendChild(btn('✕', cerrar, 'padding:3px 9px')); h.appendChild(d); panel.appendChild(h); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24;margin-bottom:8px', 'ENTRENAMIENTO: situaciones ficticias. No representan hechos reales.')); }
+function cab(titulo, extra) { panel.textContent = ''; const h = el('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px'); h.appendChild(el('b', 'font-size:16px;color:#7dd3fc', titulo)); const d = el('span'); if (extra) d.appendChild(extra); d.appendChild(btn('← Volver a operaciones', cerrar, 'padding:5px 10px;font-size:13px')).id = 'caso-salir'; h.appendChild(d); panel.appendChild(h); panel.appendChild(el('div', 'font-size:12px;color:#fbbf24;margin-bottom:8px', 'ENTRENAMIENTO (sin mapa): situaciones ficticias que no representan hechos reales. No escriba información reservada ni datos de personas: sus justificaciones las lee el instructor.')); }
 /* ---- Menu ---- */
 function aplicarCustom(lista) { for (let i = ESC.length - 1; i >= 0; i--) if (ESC[i].custom) ESC.splice(i, 1); (lista || []).forEach(c => { if (c && c.id && Array.isArray(c.nodos)) { c.custom = true; if (!AUDS.some(a => a[0] === c.aud)) c.aud = 'OTRO'; ESC.push(c); } }); }
 async function menu(sinCarga) {
-  S = null; cab('🧭 Casos de decisión');
+  S = null; cab('🧭 Entrenamiento: casos de decisión');
   panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:8px', 'Entrenamiento de decisiones. En cada situación elija una acción, explique por qué y respete el tiempo: si se agota, se aplica la peor opción. Al final recibe su puntaje y la devolución de cada decisión.'));
   { const fn = el('div', 'margin:6px 0;padding:6px 8px;border:1px solid #334155;border-radius:8px;background:#0f1b30'); fn.appendChild(el('b', '', 'Nivel de dificultad: ')); const sn = el('select', 'background:#1e293b;color:#fff;padding:3px 6px'); sn.id = 'caso-nivel'; NIVELES.forEach(x => { const o = el('option', '', x[1]); o.value = x[0]; if (x[0] === nivelDif) o.selected = true; sn.appendChild(o); }); const dn = el('div', 'font-size:12px;color:#94a3b8;margin-top:4px', NIV_DESC[nivelDif]); dn.id = 'caso-nivel-desc'; sn.onchange = () => { nivelDif = sn.value; dn.textContent = NIV_DESC[nivelDif]; }; fn.appendChild(sn); fn.appendChild(dn); panel.appendChild(fn); }
+  { const ab = el('div'); ab.id = 'caso-asig-box'; panel.appendChild(ab); pintaAsig(ab); }
   AUDS.forEach(a => { panel.appendChild(el('div', 'margin:10px 0 2px;font-weight:bold;color:#fbbf24;text-transform:uppercase;font-size:12px', a[1])); ESC.filter(e => e.aud === a[0]).forEach(e => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.appendChild(el('b', '', e.nombre)); f.appendChild(el('div', 'font-size:12px;color:#94a3b8', e.nodos.length + ' situaciones (algunas dependen de sus decisiones) · ' + e.dur));
     const mejN = NIVELES.map(nv => [nv[1], misCache.filter(x => x.escenario === e.id && (x.nivel || 'I') === nv[0]).reduce((m, x) => Math.max(m, x.puntaje), -1)]).filter(x => x[1] >= 0); if (mejN.length) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejN.map(x => x[0] + ' ' + x[1]).join(' · ') + ' / 100'));
     const b = btn('▶ Comenzar', () => intro(e), 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
-  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; pie.appendChild(btn('👥 Sala con instructor', () => salaEntrar(true))).id = 'caso-sala-btn'; } panel.appendChild(pie);
+  const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('📌 Tareas asignadas', asigPantalla)).id = 'caso-asig-btn'; pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; pie.appendChild(btn('👥 Sala con instructor', () => salaEntrar(true))).id = 'caso-sala-btn'; } panel.appendChild(pie);
   salaBannerMenu();
   if (sinCarga) return;
   let cambio = false;
+  try { const r = await api('DC_ASIG_LISTAR'); if (r.status === 'success') { asigCache = r; const bx = document.getElementById('caso-asig-box'); if (panel && !S && bx) pintaAsig(bx); } } catch (_) {}
   try { const r = await api('DC_MIS'); if (r.status === 'success') { const nu = r.intentos || []; cambio = nu.map(x => x.id).join() !== misCache.map(x => x.id).join(); misCache = nu; } } catch (_) {}
   try { const r = await api('DC_CASOS'); if (r.status === 'success' && panel && !S) { const antes = ESC.filter(e => e.custom).map(e => e.id + e.nombre).join(); aplicarCustom(r.casos); if (ESC.filter(e => e.custom).map(e => e.id + e.nombre).join() !== antes) { menu(true); return; } } } catch (_) {}
   if (cambio && panel && !S) menu(true);
 }
+/* ---- Tareas asignadas con plazo ---- */
+const fPlazo = p => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(p || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(p || ''); };
+const vencida = p => { try { return new Date(p + 'T23:59:59').getTime() < Date.now(); } catch (_) { return false; } };
+function pintaAsig(ab) {
+  ab.textContent = ''; const r = asigCache; if (!r || !Array.isArray(r.asig) || !r.asig.length) return;
+  const c = el('div', 'margin:8px 0;padding:8px;border:1px solid #d97706;border-radius:8px;background:#201a0c'); c.appendChild(el('b', 'color:#fbbf24', '📌 Tareas asignadas'));
+  if (esAdmin()) { c.appendChild(el('div', 'font-size:13px;color:#cbd5e1;margin-top:4px', r.asig.length + ' asignación(es) activa(s). Cumplimiento: ' + r.asig.map(a => a.hechos + '/' + a.total).join(' · ') + '. Toque «📌 Tareas asignadas» abajo para verlas.')); ab.appendChild(c); return; }
+  r.asig.forEach(a => { const f = el('div', 'margin:6px 0;padding:6px;border-top:1px solid #3b2f10'); f.className = 'asig-item'; f.appendChild(el('div', '', a.nombre)); const hecho = a.mio && a.mio.hecho;
+    f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Nivel mínimo: ' + nivNombre(a.nivel) + ' · Plazo: ' + fPlazo(a.plazo) + (a.nota ? ' · ' + a.nota : '') + (a.autor ? ' · asignó ' + a.autor : '')));
+    if (hecho) f.appendChild(el('div', 'font-size:12px;color:#86efac', '✔ Cumplida' + (a.mio.tarde ? ' (fuera de plazo)' : '') + ' · mejor puntaje ' + a.mio.puntaje + ' / 100'));
+    else { const v = vencida(a.plazo); f.appendChild(el('div', 'font-size:12px;color:' + (v ? '#fca5a5' : '#fde68a'), v ? '⚠ Vencida: todavía puede hacerla.' : 'Pendiente')); const e = escPorId(a.caso); if (e) f.appendChild(btn('▶ Hacer ahora', () => { nivelDif = a.nivel; intro(e); }, 'background:#0369a1;font-size:12px')); }
+    c.appendChild(f); });
+  ab.appendChild(c);
+}
+async function asigPantalla() {
+  cab('📌 Tareas asignadas'); const cg = el('div', 'color:#94a3b8', 'Cargando…'); panel.appendChild(cg);
+  const volver = () => panel.appendChild(btn('← Volver al menú', () => menu()));
+  let r; try { r = await api('DC_ASIG_LISTAR'); } catch (_) { cg.textContent = 'No se pudo conectar.'; volver(); return; }
+  if (!panel) return; if (r.status !== 'success') { cg.textContent = r.message || 'Error'; volver(); return; }
+  asigCache = r; cab('📌 Tareas asignadas');
+  panel.appendChild(el('div', 'color:#cbd5e1;margin-bottom:6px', 'Asigne un caso a todo el teatro o a oficiales elegidos, con un nivel mínimo y un plazo. Cuenta como cumplida cuando el oficial hace el caso después de la asignación, en ese nivel o uno mayor.'));
+  const fm = el('div', 'padding:8px;border:1px solid #334155;border-radius:8px;background:#0f1b30;margin-bottom:8px'); const sty = 'background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:5px;margin:3px 0;width:100%;box-sizing:border-box';
+  const sc = el('select', sty); sc.id = 'asig-caso'; AUDS.forEach(a => { const g = ESC.filter(e => e.aud === a[0]); if (!g.length) return; const og = el('optgroup'); og.label = a[1]; g.forEach(e => { const o = el('option', '', e.nombre); o.value = e.id; og.appendChild(o); }); sc.appendChild(og); });
+  const sn = el('select', sty); sn.id = 'asig-nivel'; NIVELES.forEach(x => { const o = el('option', '', 'Nivel mínimo: ' + x[1]); o.value = x[0]; sn.appendChild(o); });
+  const sd = el('select', sty); sd.id = 'asig-dest'; [['T', 'Destinatarios: todo el teatro'], ['E', 'Destinatarios: elegir oficiales…']].forEach(x => { const o = el('option', '', x[1]); o.value = x[0]; sd.appendChild(o); });
+  const lu = el('div', 'display:none;max-height:140px;overflow:auto;border:1px solid #334155;border-radius:6px;padding:4px;margin:3px 0'); lu.id = 'asig-lista';
+  (r.usuarios || []).forEach(u => { const l = el('label', 'display:block;font-size:13px'); const cb = el('input'); cb.type = 'checkbox'; cb.value = u.email; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + u.nombre + ' (' + u.rol + ')')); lu.appendChild(l); });
+  sd.onchange = () => { lu.style.display = sd.value === 'E' ? 'block' : 'none'; };
+  const pl = el('input', sty); pl.type = 'date'; pl.id = 'asig-plazo'; { const d = new Date(Date.now() + 7 * 86400000); pl.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  const nt = el('input', sty); nt.type = 'text'; nt.id = 'asig-nota'; nt.maxLength = 200; nt.placeholder = 'Nota para los oficiales (opcional)';
+  const m = el('div', 'min-height:18px;color:#fca5a5'); m.id = 'asig-msg';
+  [sc, sn, sd, lu, pl, nt].forEach(x => fm.appendChild(x));
+  fm.appendChild(btn('📌 Asignar', async () => { const e = escPorId(sc.value); const dest = sd.value === 'E' ? [...lu.querySelectorAll('input:checked')].map(x => x.value) : 'TODOS';
+    if (sd.value === 'E' && !dest.length) { m.style.color = '#fca5a5'; m.textContent = 'Elija al menos un oficial.'; return; }
+    try { const z = await api('DC_ASIG_CREAR', { caso: sc.value, nombre: e ? e.nombre : sc.value, nivel: sn.value, destino: dest === 'TODOS' ? 'TODOS' : dest, plazo: pl.value, nota: nt.value }); if (z.status !== 'success') { m.style.color = '#fca5a5'; m.textContent = z.message || 'Error'; return; } asigPantalla(); } catch (_) { m.style.color = '#fca5a5'; m.textContent = 'No se pudo conectar.'; } }, 'background:#0369a1')).id = 'asig-crear';
+  fm.appendChild(m); panel.appendChild(fm);
+  if (!r.asig.length) panel.appendChild(el('div', 'color:#94a3b8', 'No hay asignaciones activas.'));
+  r.asig.forEach(a => { const f = el('div', 'border:1px solid #334155;border-radius:8px;padding:8px;margin:6px 0;background:#111c33'); f.className = 'asig-fila'; f.appendChild(el('b', '', a.nombre));
+    f.appendChild(el('div', 'font-size:12px;color:#94a3b8', 'Nivel mínimo: ' + nivNombre(a.nivel) + ' · Plazo: ' + fPlazo(a.plazo) + (vencida(a.plazo) ? ' (vencido)' : '') + ' · ' + (a.todos ? 'todo el teatro' : 'oficiales elegidos') + (a.nota ? ' · ' + a.nota : '')));
+    f.appendChild(el('div', 'color:' + (a.hechos === a.total ? '#86efac' : '#fde68a'), 'Cumplieron ' + a.hechos + ' de ' + a.total));
+    const dt = el('details', 'font-size:12px;margin:4px 0'); dt.appendChild(el('summary', 'cursor:pointer;color:#7dd3fc', 'Ver quién cumplió')); a.destinatarios.forEach(d => dt.appendChild(el('div', '', (d.hecho ? '✔ ' : '⏳ ') + d.nombre + (d.hecho ? ' · ' + d.puntaje + ' / 100' + (d.tarde ? ' · fuera de plazo' : '') : '')))); f.appendChild(dt);
+    f.appendChild(btn('✖ Cerrar asignación', async () => { try { await api('DC_ASIG_CERRAR', { id: a.id }); asigPantalla(); } catch (_) {} }, 'font-size:12px')).className = 'asig-cerrar'; panel.appendChild(f); });
+  volver();
+}
 function intro(e0) {
   const e = prep(e0); cab(e.nombre); panel.appendChild(el('p', 'line-height:1.5', e.intro));
-  const l = el('ul', 'color:#cbd5e1;line-height:1.5'); ['Cada situación tiene tiempo limitado; la barra le muestra cuánto queda.', 'Elija una opción y escriba en pocas palabras por qué. La justificación queda registrada para su instructor.', 'Si el tiempo se agota se aplica la peor opción: no decidir también es una decisión.', 'Algunos datos pueden ser falsos o inexactos. Al terminar cada situación se le dice cuáles.'].forEach(t => l.appendChild(el('li', '', t))); panel.appendChild(l);
+  const l = el('ul', 'color:#cbd5e1;line-height:1.5'); ['Cada situación tiene tiempo limitado; la barra le muestra cuánto queda.', 'Elija una opción y escriba en pocas palabras por qué. La justificación queda registrada para su instructor.', 'Si el tiempo se agota se aplica la peor opción: no decidir también es una decisión.', 'No escriba información reservada ni datos de personas en la justificación: use solo lo que dice el caso.', 'Algunos datos pueden ser falsos o inexactos. Al terminar cada situación se le dice cuáles.'].forEach(t => l.appendChild(el('li', '', t))); panel.appendChild(l);
   panel.appendChild(el('div', 'margin:6px 0;font-size:13px;color:#7dd3fc', 'Nivel ' + nivNombre(nivelDif) + ': ' + NIV_DESC[nivelDif]));
   panel.appendChild(btn('▶ Empezar', () => iniciar(e0), 'background:#0369a1')).id = 'caso-empezar'; panel.appendChild(btn('← Volver', () => menu()));
 }
@@ -10402,7 +10448,7 @@ function nodo() {
   if (n.info.length) { const bx = el('div', 'border-left:3px solid #f59e0b;padding:4px 10px;margin:8px 0;background:#1e293b'); bx.appendChild(el('div', 'font-size:12px;color:#fbbf24', 'Informes recibidos (no confirmados):')); n.info.forEach(x => bx.appendChild(el('div', '', '• ' + x.txt))); panel.appendChild(bx); }
   panel.appendChild(el('div', 'margin-top:8px;font-weight:bold', '¿Qué decide?'));
   const caja = el('div'); caja.id = 'caso-ops'; mezclar(n.op.slice()).forEach(o => { const l = el('label', 'display:block;border:1px solid #334155;border-radius:8px;padding:8px;margin:5px 0;cursor:pointer;background:#111c33'), r = el('input'); r.type = 'radio'; r.name = 'caso-op'; r.value = o.id; r.style.marginRight = '8px'; r.onchange = () => { S.sel = o.id; caja.querySelectorAll('label').forEach(x => { x.style.borderColor = '#334155'; }); l.style.borderColor = '#38bdf8'; }; l.appendChild(r); l.appendChild(document.createTextNode(o.txt)); caja.appendChild(l); }); panel.appendChild(caja);
-  const ta = el('textarea', 'width:100%;height:60px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'caso-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras por qué eligió esa opción (obligatorio)'; panel.appendChild(ta);
+  const ta = el('textarea', 'width:100%;height:60px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'caso-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras por qué eligió esa opción (obligatorio). No escriba información reservada.'; panel.appendChild(ta);
   const m = el('div', 'color:#fca5a5;min-height:18px;margin:4px 0'); m.id = 'caso-msg'; panel.appendChild(m);
   const bd = btn('✔ Decidir', () => { if (!S.sel) { m.textContent = 'Elija una opción.'; return; } if (ta.value.trim().length < 8) { m.textContent = 'Escriba la justificación (al menos unas palabras).'; return; } resolver(S.sel, ta.value.trim(), false); }, 'background:#15803d'); bd.id = 'caso-decidir'; panel.appendChild(bd);
   panel.appendChild(btn('Abandonar', () => { parar(); menu(); }, 'float:right'));
@@ -10537,7 +10583,7 @@ function boton() {
   if (!hab()) { const x = $('btn-caso'); if (x) x.remove(); return; }
   if ($('btn-caso')) return;
   const ref = $('btn-meteo') || $('btn-medios') || $('btn-mensajes') || document.querySelector('#top-banner .btn-pdf'); if (!ref || !ref.parentNode) return;
-  const b = el('button', 'margin-right:6px', '🧭 Casos'); b.id = 'btn-caso'; b.className = 'btn-pdf solo-autenticado'; b.type = 'button'; b.title = 'Casos de decisión: entrenamiento individual'; b.onclick = abrir; ref.parentNode.insertBefore(b, ref);
+  const b = el('button', 'margin-right:6px', '🧭 Entrenamiento'); b.id = 'btn-caso'; b.className = 'btn-pdf solo-autenticado'; b.type = 'button'; b.title = 'Entrenamiento: casos de decisión (pantalla aparte, sin mapa)'; b.onclick = abrir; ref.parentNode.insertBefore(b, ref);
 }
 setInterval(() => { try { const k = hab() ? sesionActiva.email + '|' + ((window.ARES_TEATRO && window.ARES_TEATRO.id) || '') : ''; if (k !== ultimo) { ultimo = k; misCache = []; cerrar(); } boton(); } catch (_) {} }, 1500);
 window.aresCaso = { _vf: undefined, fijarNivel: k => { nivelDif = k; }, _vf2: 0, fijarVar: f => { window.aresCaso._vf = f; }, abrir: abrir, cerrar: cerrar, escenarios: () => ESC, puntuar: puntuar, siguiente: siguiente, peor: peor, escala: f => { escala = Number(f) > 0 ? Number(f) : 1; }, estado: () => ({ abierto: !!panel, fase: S && S.fase, flags: S && S.flags, n: S && S.dec.length }) };
@@ -10646,7 +10692,7 @@ function salaPart(v) {
     else if (rep) panel.appendChild(el('div', 'margin:8px 0;color:#86efac', '✔ Respuesta enviada. Espere la decisión del grupo.'));
     else if (exp) panel.appendChild(el('div', 'margin:8px 0;color:#fca5a5', 'Se terminó el tiempo. El instructor está consolidando.'));
     else { let sel = null; const caja = el('div'); caja.id = 'sala-ops'; mezclar(n.op.slice()).forEach(o => { const l = el('label', 'display:block;border:1px solid #334155;border-radius:8px;padding:8px;margin:5px 0;cursor:pointer;background:#111c33'), r = el('input'); r.type = 'radio'; r.name = 'sala-op'; r.value = o.id; r.style.marginRight = '8px'; r.onchange = () => { sel = o.id; caja.querySelectorAll('label').forEach(x => { x.style.borderColor = '#334155'; }); l.style.borderColor = '#38bdf8'; }; l.appendChild(r); l.appendChild(document.createTextNode(o.txt)); caja.appendChild(l); }); panel.appendChild(caja);
-      const ta = el('textarea', 'width:100%;height:56px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'sala-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras (obligatorio)'; panel.appendChild(ta); panel.appendChild(m);
+      const ta = el('textarea', 'width:100%;height:56px;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px;box-sizing:border-box'); ta.id = 'sala-just'; ta.maxLength = 300; ta.placeholder = 'Justifique en pocas palabras (obligatorio). No escriba información reservada.'; panel.appendChild(ta); panel.appendChild(m);
       panel.appendChild(btn('📨 Enviar respuesta', async () => { if (!sel) { m.textContent = 'Elija una opción.'; return; } if (ta.value.trim().length < 8) { m.textContent = 'Escriba la justificación.'; return; } SA.ocupado = true; try { const r = await api('DC_SALA_RESPONDER', { nodo: v.nodo, opcion: sel, just: ta.value.trim() }); if (r.status !== 'success') { m.textContent = r.message || 'Error'; return; } SA.clave = ''; const q = await api('DC_SALA_ESTADO', SA.id ? { id: SA.id } : {}); salaRender(q.sala); } catch (_) { m.textContent = 'No se pudo conectar.'; } finally { SA.ocupado = false; } }, 'background:#15803d')).id = 'sala-enviar'; }
     salir(); return;
   }
