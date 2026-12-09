@@ -327,7 +327,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbxJfvBMA5wSjyo6I088jjX6xg16NnF24oOjIbQMS2-SkR-zHXG6eIJ8Umetcn4ZtckULQ/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwrTj8wLsspG8FbqGoOf8U0jmimGNbr7lXX3hCD1WK1WKlG42pDcYArpCjRvUpbH0P1NA/exec";
 
 
 ;
@@ -3988,7 +3988,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const bAS = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #0891b2;background:#164e63;color:#fff;cursor:pointer', '🧭 Asistente de teatro'); bAS.type = 'button'; bAS.id = 'btn-asistente'; bAS.title = 'Describa el teatro que quiere y el sistema lo configura (con vista previa)';
     const bDM = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #d97706;background:#78350f;color:#fff;cursor:pointer', '🎟 Usuarios de prueba'); bDM.type = 'button'; bDM.id = 'btn-demos'; bDM.title = 'Cuentas de demostración con su propio teatro de práctica, para evaluadores y compradores';
     const bSA = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #059669;background:#064e3b;color:#fff;cursor:pointer', '🩺 Salud y respaldos'); bSA.type = 'button'; bSA.id = 'btn-salud'; bSA.title = 'Estado del servidor, respaldos automáticos y uso del sistema';
-    cab.append(bSA, bDM, bAS, bNT, bNU, bUS, act, cer); fondo.appendChild(cab);
+    const bPR = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #16a34a;background:#14532d;color:#fff;cursor:pointer', '🎓 Teatros de práctica'); bPR.type = 'button'; bPR.id = 'btn-practica'; bPR.title = 'Teatros de entrenamiento ya cargados (datos de EJEMPLO) para que los cursantes aprendan a usar el sistema';
+    cab.append(bSA, bDM, bPR, bAS, bNT, bNU, bUS, act, cer); fondo.appendChild(cab);
     const cuerpo = el('div', 'padding:14px 16px;max-width:1300px;margin:0 auto'); fondo.appendChild(cuerpo); document.body.appendChild(fondo);
     let mapa = null, usuariosTodos = [];
     cer.onclick = () => { try { if (mapa) mapa.remove(); } catch (_) {} fondo.remove(); };
@@ -4340,7 +4341,30 @@ window.addEventListener('DOMContentLoaded', () => {
       });
     }
     bSA.onclick = salud;
-    bDM.onclick = demos; bAS.onclick = asistente; bNT.onclick = () => formTeatro(null); bNU.onclick = () => formUsuario(); bUS.onclick = listaUsuarios;
+    async function practicas() {
+      modal('🎓 Teatros de práctica', (c, msg, cerrar) => {
+        const w = el('div'); c.appendChild(w);
+        const nota = t => el('div', 'font-size:11.5px;color:#94a3b8;margin:6px 0', t);
+        async function pinta() {
+          w.textContent = ''; w.appendChild(nota('Cada estilo se crea una sola vez, como teatro de EJERCICIO marcado como curso, con personal, medios, zonas y datos de EJEMPLO ya cargados. Los instructores (Administradores del teatro) pueden restablecerlo desde Entrenamiento. Cree un teatro por vez: cada uno tarda unos segundos.'));
+          let j; try { j = await admin('PRACTICA_LISTAR'); } catch (_) { j = { status: 'error', message: 'Sin conexión' }; }
+          if (j.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (j.message || 'Error'); return; }
+          j.estilos.forEach(e => {
+            const f = el('div', 'display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border:1px solid #334155;border-radius:6px;background:#0f1b30');
+            f.appendChild(el('span', 'flex:1', e.nombre + (e.existe ? ' — ' + e.codigo + ' · entorno ' + e.entorno.toLowerCase() : '')));
+            if (e.existe) f.appendChild(el('span', 'color:#86efac;font-size:12px', '✔ creado'));
+            else { const b = el('button', 'padding:4px 10px;border:1px solid #16a34a;border-radius:4px;background:#14532d;color:#fff;cursor:pointer;font-size:12px', 'Crear'); b.type = 'button';
+              b.onclick = async () => { b.disabled = true; b.textContent = 'Creando…'; msg.style.color = '#94a3b8'; msg.textContent = 'Creando ' + e.nombre + '…';
+                let r; try { r = await admin('PRACTICA_CREAR', { estilo: e.estilo }); } catch (_) { r = { status: 'error', message: 'Sin conexión o tiempo agotado: revise la lista antes de reintentar.' }; }
+                if (r.status === 'success') { await pinta(); msg.style.color = '#86efac'; msg.textContent = '✔ ' + r.message + ' ' + (r.informe || []).filter(x => /^✘/.test(x)).join(' '); } else { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (r.message || 'Error'); b.disabled = false; b.textContent = 'Crear'; } };
+              f.appendChild(b); }
+            w.appendChild(f); });
+          w.appendChild(nota('Después agregue a los instructores (máx. 2, rol Administrador) y a los cursantes (máx. 30, rol Operador) desde «Usuarios». Todos los datos son de EJEMPLO.'));
+        }
+        pinta();
+      });
+    }
+    bDM.onclick = demos; bPR.onclick = practicas; bAS.onclick = asistente; bNT.onclick = () => formTeatro(null); bNU.onclick = () => formUsuario(); bUS.onclick = listaUsuarios;
     function kpi(t, v, c) { const d = el('div', 'background:#111c33;border:1px solid #1e3a5f;border-radius:6px;padding:10px 14px;min-width:130px'); d.append(el('div', 'font-size:24px;font-weight:bold;color:' + (c || '#fff'), String(v)), el('div', 'font-size:11.5px;color:#94a3b8', t)); return d; }
     function pintar(ts, gen) {
       try { if (mapa) mapa.remove(); } catch (_) {} mapa = null; cuerpo.innerHTML = '';
@@ -10426,6 +10450,16 @@ async function menu(sinCarga) {
     const mejN = NIVELES.map(nv => [nv[1], misCache.filter(x => x.escenario === e.id && (x.nivel || 'I') === nv[0]).reduce((m, x) => Math.max(m, x.puntaje), -1)]).filter(x => x[1] >= 0); if (mejN.length) f.appendChild(el('div', 'font-size:12px;color:#86efac', 'Su mejor puntaje: ' + mejN.map(x => x[0] + ' ' + x[1]).join(' · ') + ' / 100'));
     const b = btn('▶ Comenzar (autoexamen)', () => { modoCaso.asigId = ''; modoCaso.max = 0; modoCaso.usados = 0; intro(e); }, 'background:#0369a1'); b.dataset.esc = e.id; f.appendChild(b); panel.appendChild(f); }); });
   const pie = el('div', 'margin-top:8px'); pie.appendChild(btn('📋 Mis intentos', misIntentos)); if (esAdmin()) { pie.appendChild(btn('📌 Tareas asignadas', asigPantalla)).id = 'caso-asig-btn'; pie.appendChild(btn('👥 Resultados del teatro', todos)); pie.appendChild(btn('✏ Editor de casos', editor)).id = 'caso-editor-btn'; pie.appendChild(btn('👥 Sala con instructor', () => salaEntrar(true))).id = 'caso-sala-btn'; } panel.appendChild(pie);
+  try { if (window.ARES_TEATRO && window.ARES_TEATRO.practica) {
+    const bp = el('div', 'margin:8px 0;padding:8px;border:1px solid #16a34a;border-radius:8px;background:#052e16;color:#bbf7d0;font-size:12.5px'); bp.id = 'practica-box';
+    bp.appendChild(el('div', '', '🎓 Teatro de práctica: todos los datos son de EJEMPLO. Pruebe todo sin miedo: el instructor puede dejarlo como al inicio.'));
+    if (esAdmin()) {
+      const fila = el('div', 'margin-top:6px'); const ent = btn('🌐 Entorno: …', async () => { const nuevo = ent.dataset.m === 'VIVO' ? 'CONGELADO' : 'VIVO'; if (!confirm(nuevo === 'VIVO' ? '¿Pasar al entorno VIVO? Los ríos se actualizarán con datos reales del INA.' : '¿Volver al entorno CONGELADO? Se restauran los niveles fijos de ejemplo.')) return; ent.disabled = true; try { const r = await api('PRA_ENTORNO', { modo: nuevo }); alert(r.message || r.status); if (r.status === 'success') { ent.dataset.m = r.entorno; ent.textContent = '🌐 Entorno: ' + r.entorno.toLowerCase() + ' (cambiar)'; } } catch (_) { alert('Sin conexión'); } ent.disabled = false; });
+      const res = btn('🔄 Restablecer práctica', async () => { if (!confirm('Se borrará todo lo cargado o modificado en este teatro de práctica y se volverá a cargar el set inicial. Se conservan casos, asignaciones, calificaciones y auditoría. ¿Continuar?')) return; res.disabled = true; res.textContent = 'Restableciendo…'; try { const r = await api('PRA_RESTABLECER', { confirmar: 'SI' }); alert(r.status === 'success' ? '✔ ' + r.message + '\n' + (r.informe || []).join('\n') : '⚠ ' + (r.message || 'Error')); } catch (_) { alert('Sin conexión o tiempo agotado: revise el teatro antes de reintentar.'); } res.disabled = false; res.textContent = '🔄 Restablecer práctica'; });
+      fila.appendChild(res); fila.appendChild(ent); bp.appendChild(fila);
+      api('PRA_ESTADO').then(r => { if (r && r.practica) { ent.dataset.m = r.entorno; ent.textContent = '🌐 Entorno: ' + r.entorno.toLowerCase() + ' (cambiar)'; } }).catch(() => {});
+    }
+    panel.insertBefore(bp, panel.children[1] || null); } } catch (_) {}
   salaBannerMenu();
   if (sinCarga) return;
   let cambio = false;
