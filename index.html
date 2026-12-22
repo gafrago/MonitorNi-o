@@ -327,7 +327,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwrTj8wLsspG8FbqGoOf8U0jmimGNbr7lXX3hCD1WK1WKlG42pDcYArpCjRvUpbH0P1NA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycby_iUPTKUFKI7dlQBvKja4HlrlkCdo0xXaTkzgfQ0D-91XjGp3UZX8bKVYk6ro8vT3zKg/exec";
 
 
 ;
@@ -4664,7 +4664,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const r = await api('MSG_LISTAR'); if (r.status !== 'success') { caja.innerHTML = ''; caja.appendChild(el('div', 'padding:14px;color:#fca5a5', r.message || 'No se pudieron cargar los mensajes.')); return; }
       datos = r; estado = { n: r.n || 0, u: r.u || 0 }; ultimoN = estado.n; respondiendo = null; dibujar(caja, 'todos');
       const sinLeer = r.mensajes.filter(m => !m.leido).map(m => m.id);
-      if (sinLeer.length) { const l = await api('MSG_LEIDO', { ids: sinLeer.slice(0, 50) }); if (l.status === 'success') { estado = { n: l.n || 0, u: l.u || 0 }; ultimoN = estado.n; pintarBoton(); } }
+      if (sinLeer.length) { const l = await api('MSG_LEIDO', { ids: sinLeer.slice(0, 100) }); if (l.status === 'success') { estado = { n: l.n || 0, u: l.u || 0 }; ultimoN = estado.n; pintarBoton(); } }
     } catch (e) { caja.innerHTML = ''; caja.appendChild(el('div', 'padding:14px;color:#fca5a5', 'Error de enlace con el servidor.')); }
   }
   function dibujar(caja, filtro) {
@@ -4675,12 +4675,22 @@ window.addEventListener('DOMContentLoaded', () => {
     const x = el('button', 'background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer', '✕'); x.type = 'button'; x.onclick = cerrar;
     cab.appendChild(rf); cab.appendChild(x); caja.appendChild(cab);
     const fil = el('div', 'display:flex;gap:6px;padding:8px 14px 0');
-    [['todos', 'Todos'], ['aviso', 'Avisos'], ['recibidos', 'Recibidos'], ['enviados', 'Enviados']].forEach(([k, t]) => {
+    [['todos', 'Todos'], ['aviso', 'Avisos'], ['recibidos', 'Recibidos'], ['enviados', 'Enviados'], ['sistema', '🤖 Automáticos' + (datos.automaticos ? ' (' + datos.automaticos + ')' : '')]].forEach(([k, t]) => {
       const b = el('button', 'border:1px solid #475569;border-radius:14px;padding:3px 11px;cursor:pointer;color:#e2e8f0;background:' + (k === filtro ? '#1d4ed8' : 'transparent'), t); b.type = 'button'; b.onclick = () => dibujar(caja, k); fil.appendChild(b);
     });
     caja.appendChild(fil);
+    // Limpieza de la bandeja: cada persona limpia SOLO la suya; el Administrador puede ademas borrar los automaticos para todos
+    const lim = el('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px 0;font-size:12px;color:#94a3b8');
+    const bl = (txt, css, fn) => { const b = el('button', 'border:1px solid #475569;border-radius:4px;padding:3px 9px;cursor:pointer;background:transparent;color:#cbd5e1;' + (css || ''), txt); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { aviso('No se pudo completar: ' + (e.message || e)); } b.disabled = false; }; lim.appendChild(b); return b; };
+    const limpiar = async (accion, extra, ok) => { const r = await api(accion, extra); if (r.status !== 'success') { aviso(r.message || 'No se pudo completar.'); return; } const l = await api('MSG_LISTAR'); if (l.status === 'success') { datos = l; estado = { n: l.n || 0, u: l.u || 0 }; ultimoN = estado.n; pintarBoton(); dibujar(caja, filtro); } aviso('✔ ' + ok(r)); };
+    lim.appendChild(el('span', '', (datos.total || datos.mensajes.length) + ' mensaje(s)' + (datos.total > datos.mensajes.length ? ' · se muestran los ' + datos.mensajes.length + ' más recientes' : '') + ' · '));
+    bl('✔ Marcar todo leído', '', () => limpiar('MSG_LEIDO_TODOS', {}, r => (r.cantidad || 0) + ' marcados como leídos'));
+    bl('🗑 Ocultar leídos', '', () => limpiar('MSG_OCULTAR', { grupo: 'LEIDOS' }, r => (r.cantidad || 0) + ' ocultados'));
+    if (datos.automaticos) bl('🤖 Ocultar automáticos', '', () => limpiar('MSG_OCULTAR', { grupo: 'AUTO' }, r => (r.cantidad || 0) + ' automáticos ocultados'));
+    if (datos.automaticos && (/^administrador$/i.test(String(sesionActiva.rol).trim()) || (window.ARES_TEATRO && window.ARES_TEATRO.esSuper))) bl('🧹 Borrar automáticos (para todos)', 'border-color:#b91c1c;color:#fca5a5', () => { if (!confirm('¿Borrar DEFINITIVAMENTE los mensajes automáticos del sistema (SMN, hidrometría, eventos) de este teatro, para todos los usuarios? Los mensajes de personas no se tocan.')) return Promise.resolve(); return limpiar('MSG_PURGAR_AUTO', {}, r => (r.cantidad || 0) + ' mensajes automáticos borrados'); });
+    caja.appendChild(lim);
     const lista = el('div', 'overflow:auto;padding:10px 14px;flex:1;min-height:120px'); caja.appendChild(lista);
-    const ms = datos.mensajes.filter(m => filtro === 'todos' || (filtro === 'aviso' && m.tipo === 'AVISO') || (filtro === 'recibidos' && !m.propio) || (filtro === 'enviados' && m.propio));
+    const ms = datos.mensajes.filter(m => filtro === 'todos' || (filtro === 'aviso' && m.tipo === 'AVISO') || (filtro === 'recibidos' && !m.propio) || (filtro === 'enviados' && m.propio) || (filtro === 'sistema' && m.de === 'sistema@ares'));
     if (!ms.length) lista.appendChild(el('div', 'color:#94a3b8;padding:18px;text-align:center', 'No hay mensajes.'));
     ms.forEach(m => {
       const urg = m.prioridad === 'URGENTE', tarj = el('div', 'border:1px solid ' + (urg ? '#b91c1c' : '#334155') + ';border-left:4px solid ' + (m.tipo === 'AVISO' ? '#f59e0b' : '#2563eb') + ';border-radius:6px;padding:8px 10px;margin-bottom:8px;background:' + (m.propio ? '#111c33' : '#0b1222'));
@@ -4697,6 +4707,9 @@ window.addEventListener('DOMContentLoaded', () => {
       tarj.appendChild(el('div', 'white-space:pre-wrap;word-break:break-word;margin-top:5px;font-size:14px', m.texto));
       const pie = el('div', 'display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px;color:#64748b');
       pie.appendChild(el('span', '', 'se borra el ' + new Date(m.vence).toLocaleDateString('es-AR')));
+      const oc = el('button', 'background:none;border:1px solid #475569;color:#94a3b8;border-radius:4px;padding:1px 8px;cursor:pointer;font-size:11px', '🗑 Ocultar'); oc.type = 'button'; oc.title = 'Lo quita de SU bandeja (no se borra para los demás)';
+      oc.onclick = async () => { oc.disabled = true; try { const r = await api('MSG_OCULTAR', { ids: [m.id] }); if (r.status === 'success') { datos.mensajes = datos.mensajes.filter(x => x.id !== m.id); datos.total = Math.max(0, (datos.total || 1) - 1); if (m.de === 'sistema@ares') datos.automaticos = Math.max(0, (datos.automaticos || 1) - 1); estado = { n: r.n || 0, u: r.u || 0 }; ultimoN = estado.n; pintarBoton(); dibujar(caja, filtro); } else { oc.disabled = false; aviso(r.message || 'No se pudo ocultar.'); } } catch (e) { oc.disabled = false; } };
+      pie.appendChild(oc);
       if (m.adjunto && m.adjunto.tipo === 'PAQUETE_METEO') {
         const fa = el('div', 'margin-top:6px;padding:6px 8px;background:#0f3d2e;border:1px solid #16a34a;border-radius:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center');
         fa.appendChild(el('span', 'flex:1;min-width:160px;font-size:12px;color:#d1fae5', '📎 ' + (m.adjunto.titulo || 'Reporte meteorológico') + ' · ' + m.adjunto.nSec + ' tabla(s), ' + m.adjunto.nImg + ' imagen(es)'));
@@ -8707,7 +8720,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt !== undefined && txt !== null) e.textContent = txt; return e; };
   const API = (function () { try { return COP_API_URL; } catch (_) { return ''; } })();
   const ESCRIBIR = { ELEC_FASE: 'Cambio de fase de un local', ELEC_INCIDENTE: 'Incidente de un local', ELEC_LOTE_PARADA: 'Entrega de un lote', ELEC_LOTE_GUARDAR: 'Lote de traslado', ELEC_LOTE_ESTADO: 'Estado de un lote', ELEC_ACTA_CREAR: 'Acta de entrega o repliegue', ELEC_ACTA_CONFIRMAR: 'Confirmación de acta', ELEC_GUARDAR: 'Edición de un local', ELEC_IMPORTAR: 'Carga de locales',
-    MSG_ENVIAR: 'Mensaje', MSG_LEIDO: 'Mensaje leído', MSG_ESTADO: 'Estado de mensaje', INS_GUARDAR: 'Instalación', INS_DESPACHAR: 'Despacho de medios', INS_DESP_ESTADO: 'Estado de un despliegue', FUE_BITACORA: 'Bitácora de incendio', FUE_ESTADO: 'Estado de incendio', FUE_GUARDAR: 'Incendio', SAN_GUARDAR: 'Sanidad', TAREA_GUARDAR: 'Tarea', TAREA_ESTADO: 'Estado de tarea',
+    MSG_ENVIAR: 'Mensaje', MSG_LEIDO: 'Mensaje leído', MSG_LEIDO_TODOS: 'Marcar mensajes leídos', MSG_OCULTAR: 'Ocultar mensajes', MSG_PURGAR_AUTO: 'Borrar avisos automáticos', MSG_ESTADO: 'Estado de mensaje', INS_GUARDAR: 'Instalación', INS_DESPACHAR: 'Despacho de medios', INS_DESP_ESTADO: 'Estado de un despliegue', FUE_BITACORA: 'Bitácora de incendio', FUE_ESTADO: 'Estado de incendio', FUE_GUARDAR: 'Incendio', SAN_GUARDAR: 'Sanidad', TAREA_GUARDAR: 'Tarea', TAREA_ESTADO: 'Estado de tarea',
     TRAZO_GUARDAR: 'Trazo en el mapa', TRAZO_ESTADO: 'Estado de un trazo', MET_AREA_GUARDAR: 'Área meteorológica', MET_ZONA_GUARDAR: 'Zona', MET_MANCHA_GUARDAR: 'Mancha', MET_PARTE_EMITIR: 'Parte meteorológico', FASE_GUARDAR: 'Fase del operativo', EPI_CREAR: 'Epidemia', EPI_ESTADO: 'Estado de epidemia' };
   const LEER = /(_LISTAR|^LISTAR|_VER$|_HITOS$|_LEER$|_SERIE$|_INFORME$|^GET_SECURE_DATA$|^MSG_LISTAR$)/;
   const NUNCA = /^(LOGIN|ELEGIR_TEATRO|CAMBIAR_CLAVE|ADMIN|JEFE|PANEL_MANDO|USUARIO|MIEMBRO|TEATRO)$|^MAR_|^MSG_PUSH_|^MSG_ADJUNTO$|_BORRAR$|_BAJA$/;
