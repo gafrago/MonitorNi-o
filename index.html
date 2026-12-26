@@ -22,6 +22,8 @@ body{margin:0;font-family:'Segoe UI',Arial,sans-serif;display:flex;flex-directio
 .tab-btn:hover{opacity:1}.tab-btn.active{background:#b91c1c;opacity:1}
 .view-container{display:none;flex:1;overflow:hidden;width:100%;position:relative}.view-container.active{display:flex}
 #sidebar{width:420px;background:#f8fafc;border-right:2px solid #bdc3c7;display:flex;flex-direction:column;padding:10px;overflow-y:auto;box-sizing:border-box;z-index:500}
+/* Mariscal, la píldora de Misiones y el aviso de envíos pendientes flotan abajo a la izquierda: se deja un margen al final del panel para que lo último se pueda subir y leer sin que lo tapen */
+#sidebar::after{content:'';flex:0 0 118px}
 .kpi-box{display:flex;gap:6px;margin-bottom:8px}
 .kpi-card{flex:1;background:#1e293b;color:#fff;padding:6px;border-radius:4px;text-align:center;font-size:11px}
 .kpi-card b{display:block;font-size:15px;color:#f39c12}
@@ -74,7 +76,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v96</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v97</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -8857,7 +8859,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!visible) { if (p) p.remove(); if (w) w.remove(); abierto = false; return; }
     if (!p) { p = el('button', ''); p.id = 'off-pildora'; p.type = 'button'; p.onclick = () => { abierto = !abierto; confirmar = ''; pintar(); }; document.body.appendChild(p); }
     const col = rech ? '#b91c1c' : sin ? '#b45309' : '#1d4ed8';
-    p.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483100;background:' + col + ';color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:7px 12px;font:700 12.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)';
+    p.style.cssText = 'position:fixed;left:150px;bottom:14px;z-index:2147483100;background:' + col + ';color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:7px 12px;font:700 12.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)';
     p.textContent = (sin ? '📴 Sin conexión' : sinc ? '🔄 Enviando…' : '📤 Pendientes') + (pend ? ' · ' + pend + ' por enviar' : '') + (rech ? ' · ⚠ ' + rech + ' rechazada(s)' : '');
     if (!abierto) { if (w) w.remove(); return; }
     if (!w) { w = el('div', ''); w.id = 'off-panel'; document.body.appendChild(w); } w.textContent = '';
