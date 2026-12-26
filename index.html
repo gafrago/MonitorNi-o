@@ -6,6 +6,20 @@
 <title>A.R.E.S. C4I</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script>
+/* A.R.E.S.: anota cuando respondio cada servicio externo (alimenta el indicador de frescura de fuentes). No cambia el comportamiento de fetch. */
+(function () {
+  try {
+    var F = window.fetch; if (!F || window.__frescuraFetch) return; window.__frescuraFetch = 1; var R = window.__fuentes = {};
+    var grupo = function (u) { u = String(u || ''); if (/open-meteo\.com/.test(u)) return 'openmeteo'; if (/script\.google(usercontent)?\.com/.test(u)) return 'servidor'; return ''; };
+    window.fetch = function (a) {
+      var g = grupo(a && a.url ? a.url : a), p = F.apply(this, arguments);
+      if (g) { var x = R[g] = R[g] || { ok: 0, err: 0 }; p.then(function (r) { if (r && r.ok) x.ok = Date.now(); else x.err = Date.now(); }, function () { x.err = Date.now(); }); }
+      return p;
+    };
+  } catch (e) { /* nada: es solo un registro */ }
+})();
+</script>
+<script>
 /* diagnostico: muestra en pantalla el primer error de JavaScript */
 window.addEventListener('error',function(ev){try{if(window.__errMostrado)return;window.__errMostrado=1;var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px monospace;padding:6px 10px';d.textContent='Error JS: '+ev.message+' (línea '+ev.lineno+')';document.body.appendChild(d);}catch(_){}});
 </script>
@@ -76,7 +90,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v99</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v100</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -329,7 +343,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwNDciY5CGKFtNuKK8XOgvllmddvljBKUDqwZbm67jQRcC4vMtw0iniJsxA0JlVPwfyIA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwx8HFNrG04oaMe0fYQ0r2W4yDbb7elBS1SmHOoLGtbyt60EsnrI5IZCOyjNGhjIOOSoA/exec";
 
 
 ;
@@ -1219,9 +1233,9 @@ async function cargarPronostico() {
       const rng = k => Array.from({ length: 6 }, (_, j) => h[k][i + j]).filter(x => x != null);
       const mm = rng('precipitation').reduce((a, b) => a + b, 0), pmax = Math.max(...rng('precipitation_probability')), vmax = Math.max(...rng('wind_speed_10m')); total += mm;
       const f = new Date(h.time[i]), col = mm > 30 ? '#dc2626' : mm > 10 ? '#d97706' : '#16a34a';
-      cont.insertAdjacentHTML('beforeend', `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;min-width:92px;text-align:center;font-size:11.5px">
-        <div style="color:#64748b;font-weight:bold">${f.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' })}</div><div style="font-size:13px"><b>${f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></div><hr style="border:0;border-top:1px solid #e2e8f0;margin:4px 0">
-        <div>🌡️ ${h.temperature_2m[i]}°C</div><div style="color:${col};font-weight:bold">🌧️ ${mm.toFixed(1)} mm</div><div style="color:#64748b">prob. máx ${pmax}%</div><div>💨 ${vmax} km/h</div></div>`);
+      cont.insertAdjacentHTML('beforeend', `<div style="background:rgba(127,127,127,.14);border:1px solid rgba(127,127,127,.45);border-radius:6px;padding:8px 12px;min-width:92px;text-align:center;font-size:12px;color:inherit">
+        <div style="opacity:.8;font-weight:bold">${f.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' })}</div><div style="font-size:13px"><b>${f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</b></div><hr style="border:0;border-top:1px solid rgba(127,127,127,.4);margin:4px 0">
+        <div>🌡️ ${h.temperature_2m[i]}°C</div><div style="color:${col};font-weight:bold;filter:brightness(1.15)">🌧️ ${mm.toFixed(1)} mm</div><div style="opacity:.8">prob. máx ${pmax}%</div><div>💨 ${vmax} km/h</div></div>`);
     }
     resu.innerHTML = `${sel && sel.selectedIndex >= 0 ? '📍 <b>' + esc(sel.options[sel.selectedIndex].text) + '</b> · ' : ''}<b>Lluvia acumulada 48 h: <span style="color:${total > 60 ? '#dc2626' : total > 20 ? '#d97706' : '#16a34a'}">${total.toFixed(0)} mm</span></b> <small>(modelo referencial)</small>`;
   } catch (e) { cont.innerHTML = '<span style="color:#dc2626">❌ No se pudo cargar el pronóstico.</span>'; resu.innerHTML = ''; }
@@ -1905,6 +1919,45 @@ window.addEventListener('DOMContentLoaded', () => {
     return 's/d';
   };
 
+  // Coloca las etiquetas de estaciones evitando que se tapen entre si (se recalcula al hacer zoom)
+  window.dibujarEtiquetasHidro = function () {
+    if (!mapTactico || !capaHidrometria) return;
+    const items = window.__hidroItems || [];
+    capaHidrometria.clearLayers();
+    const chk = document.getElementById('chk-hidro');
+    if (chk && !chk.checked) return;
+    const orden = items.slice().sort((x, y) => (y.e.nivel - x.e.nivel) || (Number(y.h.lat) - Number(x.h.lat)));
+    const puestos = [];
+    const choca = r => puestos.some(q => r.x1 < q.x2 + 3 && r.x2 > q.x1 - 3 && r.y1 < q.y2 + 3 && r.y2 > q.y1 - 3);
+    orden.forEach((it, k) => {
+      const ll = [Number(it.h.lat), Number(it.h.lon)];
+      const pt = mapTactico.latLngToContainerPoint(ll);
+      const probar = []; for (let ky = -10; ky <= 10; ky++) for (let kx = -2; kx <= 2; kx++) probar.push([kx * it.w * .62, ky * 24]);
+      probar.sort((u, v) => (Math.abs(u[0]) * .35 + Math.abs(u[1])) - (Math.abs(v[0]) * .35 + Math.abs(v[1])));   // primero los mas cercanos al punto real
+      let dx = 0, dy = 0, ok = false;
+      for (const d of probar) {
+        const r = { x1: pt.x + d[0] - it.w / 2, x2: pt.x + d[0] + it.w / 2, y1: pt.y + d[1] - it.hh / 2, y2: pt.y + d[1] + it.hh / 2 };
+        if (!choca(r)) { dx = d[0]; dy = d[1]; puestos.push(r); ok = true; break; }
+      }
+      if (!ok) { puestos.push({ x1: pt.x - it.w / 2, x2: pt.x + it.w / 2, y1: pt.y - it.hh / 2, y2: pt.y + it.hh / 2 }); }
+      if (dx || dy) {
+        L.polyline([ll, mapTactico.containerPointToLatLng([pt.x + dx, pt.y + dy])], { color: '#e2e8f0', weight: 1.2, opacity: .85, interactive: false }).addTo(capaHidrometria);
+        L.circleMarker(ll, { radius: 3, color: '#fff', weight: 1, fillColor: it.e.color, fillOpacity: 1, interactive: false }).addTo(capaHidrometria);
+      }
+      const icono = L.divIcon({
+        className: 'custom-div-icon',
+        html: `<div class="hidro-badge" style="background:${it.e.color};">${esc(it.texto)}</div>`,
+        iconSize: [it.w, it.hh],
+        iconAnchor: [it.w / 2 - dx, it.hh / 2 - dy]
+      });
+      L.marker(ll, { icon: icono, zIndexOffset: it.e.nivel * 100 + (orden.length - k) }).addTo(capaHidrometria).bindPopup(it.popup);
+    });
+    if (!window.__hidroZoomEnganchado) {
+      window.__hidroZoomEnganchado = true;
+      mapTactico.on('zoomend', () => { try { window.dibujarEtiquetasHidro(); } catch (_) { /* nada */ } });
+    }
+  };
+
   window.renderizarHidrometria = function () {
     if (!mapTactico) inicializarMapas();
     if (!capaHidrometria) return;
@@ -1916,21 +1969,18 @@ window.addEventListener('DOMContentLoaded', () => {
     // Guardar estado actual de ríos en memoria local para no perder cargas por PDF
     try { localStorage.setItem(LS_HIDRO, JSON.stringify(estacionesHidro)); } catch (_) {}
 
+    // Etiquetas sin superposicion: se ordenan por gravedad y, si chocan, se desplazan con una linea guia al punto real
+    const items = [];
     (estacionesHidro || []).forEach(h => {
       if (!isFinite(h.lat) || !isFinite(h.lon)) return;
       const e = estadoHidro(h);
       const altTxt = isFinite(h.actual) ? Number(h.actual).toFixed(2) : 's/d';
       const aleTxt = isFinite(h.alerta) ? Number(h.alerta).toFixed(2) : 's/d';
       const evaTxt = isFinite(h.evacuacion) ? Number(h.evacuacion).toFixed(2) : 's/d';
-
-      const icono = L.divIcon({
-        className: 'custom-div-icon',
-        html: `<div class="hidro-badge" style="background:${e.color};">🌊 ${esc(h.estacion)}: ${altTxt}m</div>`,
-        iconSize: [150, 24],
-        iconAnchor: [75, 12]
-      });
-
-      L.marker([h.lat, h.lon], { icon: icono }).addTo(capaHidrometria).bindPopup(`
+      const texto = '🌊 ' + h.estacion + ': ' + altTxt + 'm';
+      items.push({
+        h, e, texto, w: Math.max(70, Math.round(texto.length * 6.4 + 16)), hh: 22,
+        popup: `
         <div style="font-size:12px;min-width:210px">
           <b style="font-size:13px">🌊 ${esc(h.estacion)}</b><br>
           <b>Río:</b> ${esc(h.rio)} | <b style="color:${e.color}">${esc(e.txt)}</b><hr style="margin:4px 0">
@@ -1938,9 +1988,11 @@ window.addEventListener('DOMContentLoaded', () => {
           <b>Caudal:</b> ${textoQ(h)}<br>
           <b>Alerta:</b> ${aleTxt} m | <b>Evac.:</b> ${evaTxt} m<br>
           <small style="color:#64748b">Fuente: ${esc(h.fuente || 'PNA/INA')} · ${edadTxt(h.ts)}</small>
-        </div>
-      `);
+        </div>`
+      });
     });
+    window.__hidroItems = items;
+    window.dibujarEtiquetasHidro();
   };
 
   // Blindaje de renderizarRecursos por si el rol viene vacío y guardado local
@@ -4628,16 +4680,16 @@ window.addEventListener('DOMContentLoaded', () => {
   /* ---------- Boton con contador ---------- */
   function pintarBoton() {
     const b = $('btn-mensajes'); if (!b) return;
-    const c = b.querySelector('span'); c.textContent = estado.n > 99 ? '99+' : String(estado.n); c.style.display = estado.n ? 'inline-block' : 'none';
-    c.style.background = estado.u ? '#dc2626' : '#2563eb';
-    document.title = document.title.replace(/^\(\d+\)\s*/, ''); if (estado.n) document.title = '(' + estado.n + ') ' + document.title;
+    const pers = Math.max(0, (estado.n || 0) - (estado.a || 0)), c = b.querySelector('.msg-n') || b.querySelector('span:last-child'); c.textContent = pers > 99 ? '99+' : String(pers); c.style.display = pers ? 'inline-block' : 'none';
+    c.style.background = estado.u ? '#dc2626' : '#2563eb'; b.title = pers + ' sin leer' + (estado.a ? ' · ' + estado.a + ' automáticos no urgentes aparte (filtro 🤖)' : '');
+    document.title = document.title.replace(/^\(\d+\)\s*/, ''); if (pers) document.title = '(' + pers + ') ' + document.title;
   }
   function boton() {
     if (!activa()) { const x = $('btn-mensajes'); if (x) x.remove(); return false; }
     if ($('btn-mensajes')) return true;
     const ref = $('btn-informe-meteo') || document.querySelector('#top-banner .btn-pdf'); if (!ref || !ref.parentNode) return false;
     const b = el('button', 'margin-right:6px', '✉️ Mensajes '); b.id = 'btn-mensajes'; b.className = 'btn-pdf solo-autenticado'; b.type = 'button'; b.onclick = abrir;
-    b.appendChild(el('span', 'display:none;min-width:16px;padding:0 5px;border-radius:9px;color:#fff;font-size:11px;font-weight:bold;text-align:center;margin-left:2px'));
+    const nb = el('span', 'display:none;min-width:16px;padding:0 5px;border-radius:9px;color:#fff;font-size:11px;font-weight:bold;text-align:center;margin-left:2px'); nb.className = 'msg-n'; b.appendChild(nb);   // clase propia: el tema envuelve el boton y el primer span pasa a ser el icono
     ref.parentNode.insertBefore(b, ref); pintarBoton(); return true;
   }
   function aviso(txt, rojo) {
@@ -4652,9 +4704,10 @@ window.addEventListener('DOMContentLoaded', () => {
         const cartel = el('div', 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483600;background:#b45309;color:#fff;padding:10px 16px;border-radius:8px;font:bold 13px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw', 'Su rol cambió a ' + r.rol + '. Se reinicia la sesión: vuelva a entrar.'); document.body.appendChild(cartel);
         if (timer) { clearInterval(timer); timer = null; } setTimeout(() => { try { location.reload(); } catch (_) { /* nada */ } }, 2500); return;
       }
-      estado = { n: r.n || 0, u: r.u || 0 };
-      if (estado.n > ultimoN && !panel) aviso(estado.u ? '🔴 Tiene un mensaje URGENTE sin leer' : '✉️ Tiene ' + estado.n + ' mensaje' + (estado.n > 1 ? 's' : '') + ' sin leer', !!estado.u);
-      ultimoN = estado.n; pintarBoton();
+      estado = { n: r.n || 0, u: r.u || 0, a: r.a || 0 };
+      const pers = Math.max(0, estado.n - estado.a);   // los automaticos no urgentes no suman al contador ni disparan aviso
+      if (pers > ultimoN && !panel) aviso(estado.u ? '🔴 Tiene un mensaje URGENTE sin leer' : '✉️ Tiene ' + pers + ' mensaje' + (pers > 1 ? 's' : '') + ' sin leer', !!estado.u);
+      ultimoN = pers; pintarBoton();
     } catch (_) { /* sin conexion: se reintenta */ }
   }
   function iniciar() {
@@ -4676,9 +4729,9 @@ window.addEventListener('DOMContentLoaded', () => {
     caja.appendChild(el('div', 'padding:14px', 'Cargando mensajes…'));
     try {
       const r = await api('MSG_LISTAR'); if (r.status !== 'success') { caja.innerHTML = ''; caja.appendChild(el('div', 'padding:14px;color:#fca5a5', r.message || 'No se pudieron cargar los mensajes.')); return; }
-      datos = r; estado = { n: r.n || 0, u: r.u || 0 }; ultimoN = estado.n; respondiendo = null; dibujar(caja, 'todos');
+      datos = r; estado = { n: r.n || 0, u: r.u || 0, a: r.a || 0 }; ultimoN = Math.max(0, estado.n - estado.a); respondiendo = null; dibujar(caja, 'todos');
       const sinLeer = r.mensajes.filter(m => !m.leido).map(m => m.id);
-      if (sinLeer.length) { const l = await api('MSG_LEIDO', { ids: sinLeer.slice(0, 100) }); if (l.status === 'success') { estado = { n: l.n || 0, u: l.u || 0 }; ultimoN = estado.n; pintarBoton(); } }
+      if (sinLeer.length) { const l = await api('MSG_LEIDO', { ids: sinLeer.slice(0, 100) }); if (l.status === 'success') { estado = { n: l.n || 0, u: l.u || 0, a: l.a || 0 }; ultimoN = Math.max(0, estado.n - (estado.a || 0)); pintarBoton(); } }
     } catch (e) { caja.innerHTML = ''; caja.appendChild(el('div', 'padding:14px;color:#fca5a5', 'Error de enlace con el servidor.')); }
   }
   function dibujar(caja, filtro) {
@@ -4689,14 +4742,14 @@ window.addEventListener('DOMContentLoaded', () => {
     const x = el('button', 'background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer', '✕'); x.type = 'button'; x.onclick = cerrar;
     cab.appendChild(rf); cab.appendChild(x); caja.appendChild(cab);
     const fil = el('div', 'display:flex;gap:6px;padding:8px 14px 0');
-    [['todos', 'Todos'], ['aviso', 'Avisos'], ['recibidos', 'Recibidos'], ['enviados', 'Enviados'], ['sistema', '🤖 Automáticos' + (datos.automaticos ? ' (' + datos.automaticos + ')' : '')]].forEach(([k, t]) => {
+    [['todos', 'Todos'], ['urgentes', '🔴 Urgentes'], ['sinleer', 'Sin leer'], ['aviso', 'Avisos'], ['recibidos', 'Recibidos'], ['enviados', 'Enviados'], ['sistema', '🤖 Automáticos' + (datos.automaticos ? ' (' + datos.automaticos + ')' : '')]].forEach(([k, t]) => {
       const b = el('button', 'border:1px solid #475569;border-radius:14px;padding:3px 11px;cursor:pointer;color:#e2e8f0;background:' + (k === filtro ? '#1d4ed8' : 'transparent'), t); b.type = 'button'; b.onclick = () => dibujar(caja, k); fil.appendChild(b);
     });
     caja.appendChild(fil);
     // Limpieza de la bandeja: cada persona limpia SOLO la suya; el Administrador puede ademas borrar los automaticos para todos
     const lim = el('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px 0;font-size:12px;color:#94a3b8');
     const bl = (txt, css, fn) => { const b = el('button', 'border:1px solid #475569;border-radius:4px;padding:3px 9px;cursor:pointer;background:transparent;color:#cbd5e1;' + (css || ''), txt); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { aviso('No se pudo completar: ' + (e.message || e)); } b.disabled = false; }; lim.appendChild(b); return b; };
-    const limpiar = async (accion, extra, ok) => { const r = await api(accion, extra); if (r.status !== 'success') { aviso(r.message || 'No se pudo completar.'); return; } const l = await api('MSG_LISTAR'); if (l.status === 'success') { datos = l; estado = { n: l.n || 0, u: l.u || 0 }; ultimoN = estado.n; pintarBoton(); dibujar(caja, filtro); } aviso('✔ ' + ok(r)); };
+    const limpiar = async (accion, extra, ok) => { const r = await api(accion, extra); if (r.status !== 'success') { aviso(r.message || 'No se pudo completar.'); return; } const l = await api('MSG_LISTAR'); if (l.status === 'success') { datos = l; estado = { n: l.n || 0, u: l.u || 0, a: l.a || 0 }; ultimoN = Math.max(0, estado.n - (estado.a || 0)); pintarBoton(); dibujar(caja, filtro); } aviso('✔ ' + ok(r)); };
     lim.appendChild(el('span', '', (datos.total || datos.mensajes.length) + ' mensaje(s)' + (datos.total > datos.mensajes.length ? ' · se muestran los ' + datos.mensajes.length + ' más recientes' : '') + ' · '));
     bl('✔ Marcar todo leído', '', () => limpiar('MSG_LEIDO_TODOS', {}, r => (r.cantidad || 0) + ' marcados como leídos'));
     bl('🗑 Ocultar leídos', '', () => limpiar('MSG_OCULTAR', { grupo: 'LEIDOS' }, r => (r.cantidad || 0) + ' ocultados'));
@@ -4704,7 +4757,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (datos.automaticos && (/^administrador$/i.test(String(sesionActiva.rol).trim()) || (window.ARES_TEATRO && window.ARES_TEATRO.esSuper))) bl('🧹 Borrar automáticos (para todos)', 'border-color:#b91c1c;color:#fca5a5', () => { if (!confirm('¿Borrar DEFINITIVAMENTE los mensajes automáticos del sistema (SMN, hidrometría, eventos) de este teatro, para todos los usuarios? Los mensajes de personas no se tocan.')) return Promise.resolve(); return limpiar('MSG_PURGAR_AUTO', {}, r => (r.cantidad || 0) + ' mensajes automáticos borrados'); });
     caja.appendChild(lim);
     const lista = el('div', 'overflow:auto;padding:10px 14px;flex:1;min-height:120px'); caja.appendChild(lista);
-    const ms = datos.mensajes.filter(m => filtro === 'todos' || (filtro === 'aviso' && m.tipo === 'AVISO') || (filtro === 'recibidos' && !m.propio) || (filtro === 'enviados' && m.propio) || (filtro === 'sistema' && m.de === 'sistema@ares'));
+    const ms0 = datos.mensajes.filter(m => filtro === 'todos' || (filtro === 'urgentes' && m.prioridad === 'URGENTE') || (filtro === 'sinleer' && !m.leido) || (filtro === 'aviso' && m.tipo === 'AVISO') || (filtro === 'recibidos' && !m.propio) || (filtro === 'enviados' && m.propio) || (filtro === 'sistema' && m.de === 'sistema@ares'));
+    // Agrupa repetidos (mismo remitente, tema, prioridad y texto): se muestra el mas reciente con "x N"; "Ocultar" los quita a todos
+    const ms = [], vistos = {};
+    ms0.forEach(m => { m._rep = []; if (m.propio || m.adjunto) { ms.push(m); return; } const k = [m.de, m.tema, m.prioridad, m.tipo, String(m.texto || '').trim().toLowerCase()].join('|'); if (vistos[k]) vistos[k]._rep.push(m); else { vistos[k] = m; ms.push(m); } });
     if (!ms.length) lista.appendChild(el('div', 'color:#94a3b8;padding:18px;text-align:center', 'No hay mensajes.'));
     ms.forEach(m => {
       const urg = m.prioridad === 'URGENTE', tarj = el('div', 'border:1px solid ' + (urg ? '#b91c1c' : '#334155') + ';border-left:4px solid ' + (m.tipo === 'AVISO' ? '#f59e0b' : '#2563eb') + ';border-radius:6px;padding:8px 10px;margin-bottom:8px;background:' + (m.propio ? '#111c33' : '#0b1222'));
@@ -4713,7 +4769,8 @@ window.addEventListener('DOMContentLoaded', () => {
       if (m.tipo === 'AVISO') h.appendChild(el('span', 'background:#92400e;color:#fff;border-radius:3px;padding:0 5px', 'AVISO'));
       if (urg) h.appendChild(el('span', 'background:#b91c1c;color:#fff;border-radius:3px;padding:0 5px', 'URGENTE'));
       h.appendChild(el('span', '', TXT[m.tema] || m.tema));
-      if (!m.leido) h.appendChild(el('span', 'background:#2563eb;color:#fff;border-radius:3px;padding:0 5px', 'NUEVO'));
+      if (m._rep.length) h.appendChild(el('span', 'background:#475569;color:#fff;border-radius:3px;padding:0 5px', '×' + (m._rep.length + 1) + ' iguales'));
+      if (!m.leido || m._rep.some(x => !x.leido)) h.appendChild(el('span', 'background:#2563eb;color:#fff;border-radius:3px;padding:0 5px', 'NUEVO'));
       h.appendChild(el('span', 'margin-left:auto', fecha(m.ts)));
       tarj.appendChild(h);
       const dst = m.para === 'TODOS' ? 'todo el teatro' : m.para === 'SUPERIORES' ? 'Administrador y Planificador' : /^ROL:/.test(m.para) ? 'todos los ' + m.para.slice(4) + 'es' : (m.paraNombres || m.para);
@@ -4721,8 +4778,8 @@ window.addEventListener('DOMContentLoaded', () => {
       tarj.appendChild(el('div', 'white-space:pre-wrap;word-break:break-word;margin-top:5px;font-size:14px', m.texto));
       const pie = el('div', 'display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px;color:#64748b');
       pie.appendChild(el('span', '', 'se borra el ' + new Date(m.vence).toLocaleDateString('es-AR')));
-      const oc = el('button', 'background:none;border:1px solid #475569;color:#94a3b8;border-radius:4px;padding:1px 8px;cursor:pointer;font-size:11px', '🗑 Ocultar'); oc.type = 'button'; oc.title = 'Lo quita de SU bandeja (no se borra para los demás)';
-      oc.onclick = async () => { oc.disabled = true; try { const r = await api('MSG_OCULTAR', { ids: [m.id] }); if (r.status === 'success') { datos.mensajes = datos.mensajes.filter(x => x.id !== m.id); datos.total = Math.max(0, (datos.total || 1) - 1); if (m.de === 'sistema@ares') datos.automaticos = Math.max(0, (datos.automaticos || 1) - 1); estado = { n: r.n || 0, u: r.u || 0 }; ultimoN = estado.n; pintarBoton(); dibujar(caja, filtro); } else { oc.disabled = false; aviso(r.message || 'No se pudo ocultar.'); } } catch (e) { oc.disabled = false; } };
+      const oc = el('button', 'background:none;border:1px solid #475569;color:#94a3b8;border-radius:4px;padding:1px 8px;cursor:pointer;font-size:11px', '🗑 Ocultar' + (m._rep.length ? ' los ' + (m._rep.length + 1) : '')); oc.type = 'button'; oc.title = 'Lo quita de SU bandeja (no se borra para los demás)';
+      oc.onclick = async () => { oc.disabled = true; try { const todos = [m].concat(m._rep), idsO = todos.map(x => x.id).slice(0, 100), r = await api('MSG_OCULTAR', { ids: idsO }); if (r.status === 'success') { datos.mensajes = datos.mensajes.filter(x => idsO.indexOf(x.id) < 0); datos.total = Math.max(0, (datos.total || idsO.length) - idsO.length); if (m.de === 'sistema@ares') datos.automaticos = Math.max(0, (datos.automaticos || idsO.length) - idsO.length); estado = { n: r.n || 0, u: r.u || 0, a: r.a || 0 }; ultimoN = Math.max(0, estado.n - (estado.a || 0)); pintarBoton(); dibujar(caja, filtro); } else { oc.disabled = false; aviso(r.message || 'No se pudo ocultar.'); } } catch (e) { oc.disabled = false; } };
       pie.appendChild(oc);
       if (m.adjunto && m.adjunto.tipo === 'PAQUETE_METEO') {
         const fa = el('div', 'margin-top:6px;padding:6px 8px;background:#0f3d2e;border:1px solid #16a34a;border-radius:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center');
@@ -5618,7 +5675,9 @@ window.addEventListener('DOMContentLoaded', () => {
     // --- semáforo general
     const yac = o ? ({ ONDA_CRITICA: 3, ONDA: 2, ALTO: 1, VIGILANCIA: 1 }[o.estado] || 0) : 0, par = cu ? (cu.estado === 'SUBE' ? 2 : cu.py && cu.py.some(x => x.max && x.edad <= 6) ? 1 : 0) : 0;
     const dc = Array.isArray(datosCuenca) ? datosCuenca.filter(x => x.p7 !== undefined) : [], llu = dc.some(x => nivelLluvia(x.p7, x.f3) === 2) ? 1 : 0, niv = Math.max(yac, par, llu);
-    const COL = [['#dcfce7', '#16a34a', '#14532d', 'Sin señales de agua nueva desde aguas arriba'], ['#fef9c3', '#ca8a04', '#713f12', 'Vigilancia: hay señales aguas arriba'], ['#ffedd5', '#ea580c', '#7c2d12', 'Hay agua en camino hacia Corrientes y Barranqueras'], ['#fee2e2', '#dc2626', '#7f1d1d', 'Hay agua en camino hacia Corrientes y Barranqueras: onda grande']][niv];
+    let COL = [['#dcfce7', '#16a34a', '#14532d', 'Sin señales de agua nueva desde aguas arriba'], ['#fef9c3', '#ca8a04', '#713f12', 'Vigilancia: hay señales aguas arriba'], ['#ffedd5', '#ea580c', '#7c2d12', 'Hay agua en camino hacia Corrientes y Barranqueras'], ['#fee2e2', '#dc2626', '#7f1d1d', 'Hay agua en camino hacia Corrientes y Barranqueras: onda grande']][niv];
+    const hayDatos = !!(o && o.E) || !!(cu && ((cu.py && cu.py.length) || (cu.ref && cu.ref.length))) || dc.length > 0;   // sin ningun dato NO se puede decir «sin señales»: eso seria falsa tranquilidad
+    if (!hayDatos) COL = ['#e5e7eb', '#6b7280', '#1f2937', 'Sin datos suficientes para evaluar lo que viene de aguas arriba'];
     const ban = el('div', 'padding:8px 10px;border-radius:6px;border-left:5px solid ' + COL[1] + ';background:' + COL[0] + ';color:' + COL[2] + ';margin-bottom:8px'); ban.id = 'prev-semaforo';
     ban.appendChild(el('div', 'font-weight:bold;font-size:14px', COL[3]));
     ban.appendChild(el('div', 'font-size:12px;margin-top:2px', 'Paraná / Yacyretá: ' + (o ? ({ ONDA_CRITICA: 'onda grande en camino', ONDA: 'onda en camino', ALTO: 'caudal alto', BAJANDO: 'caudal alto bajando', VIGILANCIA: 'caudal subiendo', NORMAL: 'normal', SIN_DATO: 'sin dato' }[o.estado] || o.estado) : 'sin dato') + ' · Río Paraguay: ' + (cu ? ({ SUBE: 'subiendo', BAJA: 'bajando', ESTABLE: 'estable', SIN_DATO: 'sin dato aguas arriba' }[cu.estado] || cu.estado) : 'sin dato') + ' · Lluvia en cuencas altas: ' + (Array.isArray(datosCuenca) ? (llu ? 'abundante en algún punto' : dc.some(x => nivelLluvia(x.p7, x.f3) === 1) ? 'moderada' : 'sin lluvias significativas') : datosCuenca === 'error' ? 'no se pudo consultar' : 'consultando…')));
@@ -13147,6 +13206,7 @@ async function salaBannerMenu() {
   #vista-analytics { background: var(--t-bg) !important; color: var(--t-txt); }
   .analytics-card { background: var(--t-card) !important; border-color: var(--t-line) !important; color: var(--t-txt); }
   .analytics-card h4, #vista-analytics h2 { color: var(--t-txt) !important; }
+  .analytics-card select, .analytics-card input[type=text], .analytics-card input[type=number], .analytics-card textarea { background: var(--t-bg) !important; color: var(--t-txt) !important; border: 1px solid var(--t-line) !important; border-radius: 5px; padding: 3px 6px; }
   .analytics-card [style*="color:#1e293b"], .analytics-card [style*="color:#334155"] { color: var(--t-txt) !important; }
   table.analytics-table th { background: var(--t-card2); color: var(--t-txt); }
   table.analytics-table th, table.analytics-table td { border-color: var(--t-line); }
@@ -14079,5 +14139,83 @@ async function salaBannerMenu() {
 })();
 </script>
 <!-- ===== FIN BLOQUE TIEMPO REAL ===== -->
+<!-- ===== INICIO BLOQUE FRESCURA DE FUENTES: indicador de antiguedad de cada fuente de datos (tarjeta en Inteligencia + chip en la barra) ===== -->
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt !== undefined && txt !== null) e.textContent = txt; return e; };
+  const ahora = () => Date.now();
+  const msN = t => { const n = Number(t); return !isFinite(n) || n <= 0 ? 0 : (n < 1e11 ? n * 1000 : n); };
+  const edadTxt = t => { if (!t) return '—'; const m = Math.max(0, Math.round((ahora() - t) / 60000)); return m < 1 ? 'recién' : m < 90 ? 'hace ' + m + ' min' : m < 2880 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d'; };
+  const sesionOk = () => { try { return !!(sesionActiva && sesionActiva.autenticado); } catch (_) { return false; } };
+  const tieneHid = () => { try { const m = window.ARES_TEATRO && window.ARES_TEATRO.modulos; return Array.isArray(m) ? m.map(String).indexOf('HIDRICO') >= 0 : (typeof estacionesHidro !== 'undefined' && estacionesHidro.length > 0); } catch (_) { return false; } };
+  const ST = { ok: ['#16a34a', '✔', 'Al día'], atr: ['#d97706', '⚠', 'Atrasado'], caido: ['#dc2626', '✖', 'Sin datos / falla'], nd: ['#64748b', '•', 'Sin consulta aún'] };
+
+  // Cada fuente devuelve {k, nombre, t (ms del ultimo dato bueno), est, nota}. Los datos "por consulta" se juzgan por si la ULTIMA consulta funciono; los datos con fecha propia, por su antiguedad.
+  function porConsulta(clave, nombre, okMin, atrMin, nota) {
+    const x = (window.__fuentes || {})[clave] || { ok: 0, err: 0 }, t = x.ok || 0;
+    let est = 'nd'; if (t || x.err) { if (x.err > t) est = (ahora() - t > atrMin * 60000 || !t) ? 'caido' : 'atr'; else est = ahora() - t <= okMin * 60000 ? 'ok' : ahora() - t <= atrMin * 60000 ? 'atr' : 'caido'; }
+    return { k: clave, nombre, t, est, nota: nota + (x.err > t && x.err ? ' · último intento falló' : '') };
+  }
+  function fuentes() {
+    const r = [];
+    r.push(porConsulta('servidor', 'Servidor A.R.E.S. (enlace)', 15, 60, 'Última respuesta del servidor'));
+    if (tieneHid()) {
+      let tmax = 0, n = 0, viejas = 0; const lim = (typeof HORAS_VENCIMIENTO !== 'undefined' ? HORAS_VENCIMIENTO : 36);
+      try { (estacionesHidro || []).forEach(h => { const t = msN(h.ts); if (!isFinite(Number(h.actual))) return; n++; if (t > tmax) tmax = t; if (!t || (ahora() - t) / 3600000 > lim) viejas++; }); } catch (_) { /* nada */ }
+      const hs = tmax ? (ahora() - tmax) / 3600000 : Infinity;
+      r.push({ k: 'rios', nombre: 'Niveles de ríos (PNA / INA)', t: tmax, est: !n ? 'caido' : hs <= lim * 0.66 ? 'ok' : hs <= lim ? 'atr' : 'caido', nota: n ? n + ' estaciones' + (viejas ? ' · ' + viejas + ' desactualizada(s)' : '') : 'sin estaciones con dato' });
+      let sr = null; try { sr = window.aresMeteo && window.aresMeteo.serieRios && window.aresMeteo.serieRios(); } catch (_) { /* nada */ }
+      const E = sr && sr.onda && sr.onda.E, tE = E && E.f ? new Date(String(E.f).slice(0, 10) + 'T12:00:00').getTime() : 0;
+      r.push({ k: 'yacyreta', nombre: 'Caudal Yacyretá (INA)', t: tE, est: !sr ? 'nd' : !tE ? 'caido' : (ahora() - tE) / 3600000 <= 48 ? 'ok' : (ahora() - tE) / 3600000 <= 96 ? 'atr' : 'caido', nota: E ? 'dato del ' + String(E.f).slice(8, 10) + '/' + String(E.f).slice(5, 7) : (sr ? 'sin dato de caudal' : 'se carga al abrir Inteligencia') });
+      const py = sr && sr.cuenca && sr.cuenca.py || [], edades = py.filter(x => x && isFinite(x.edad)).map(x => x.edad), emin = edades.length ? Math.min.apply(null, edades) : null;
+      r.push({ k: 'paraguay', nombre: 'Río Paraguay aguas arriba (INA / DMH)', t: emin === null ? 0 : ahora() - emin * 86400000, est: !sr ? 'nd' : emin === null ? 'caido' : emin <= 2 ? 'ok' : emin <= 6 ? 'atr' : 'caido', nota: emin === null ? (sr ? 'sin datos: cargar manualmente (DMH)' : 'se carga al abrir Inteligencia') : edades.length + ' estación(es), la más reciente de hace ' + emin + ' d' });
+    }
+    r.push(porConsulta('openmeteo', 'Pronóstico y lluvia (Open-Meteo)', 180, 720, 'Última consulta correcta'));
+    return r;
+  }
+  function peor(l) { return l.some(x => x.est === 'caido') ? 'caido' : l.some(x => x.est === 'atr') ? 'atr' : l.some(x => x.est === 'ok') ? 'ok' : 'nd'; }
+
+  function chip(l) {
+    let c = $('chip-frescura');
+    if (!sesionOk()) { if (c) c.remove(); return; }
+    if (!c) {
+      const ref = $('sync-status'); if (!ref || !ref.parentNode) return;
+      c = el('span', 'font-size:11px;font-weight:bold;cursor:pointer;white-space:nowrap;margin-left:6px'); c.id = 'chip-frescura'; c.setAttribute('role', 'button'); c.tabIndex = 0;
+      const ir = () => { try { cambiarPestana('analytics'); } catch (_) { /* nada */ } }; c.onclick = ir; c.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') ir(); };
+      ref.parentNode.insertBefore(c, ref.nextSibling);
+    }
+    const w = peor(l), buenas = l.filter(x => x.est === 'ok').length, malas = l.filter(x => x.est === 'atr' || x.est === 'caido').length;
+    c.textContent = ST[w][1] + ' Fuentes ' + buenas + '/' + l.length + (malas ? ' · ' + malas + ' con problema' : '');
+    c.style.color = w === 'ok' ? '#4ade80' : w === 'atr' ? '#fbbf24' : w === 'caido' ? '#f87171' : '#94a3b8';
+    c.title = l.map(x => ST[x.est][1] + ' ' + x.nombre + ': ' + edadTxt(x.t)).join('\n') + '\n(clic para ver el detalle)';
+  }
+  function tarjeta(l) {
+    const grid = document.querySelector('#vista-analytics .analytics-grid'), vista = $('vista-analytics');
+    if (!grid || !sesionOk()) { const o = $('card-frescura'); if (o) o.remove(); return; }
+    let c = $('card-frescura'); const activa = vista && vista.classList.contains('active');
+    if (!activa && c) return;
+    if (!c) { c = el('div', 'grid-column:span 2'); c.className = 'analytics-card'; c.id = 'card-frescura'; }
+    const pv = $('card-prevision'), lugar = pv && pv.parentNode === grid ? pv.nextSibling : grid.firstChild;   // la previsión de crecida va primero; la frescura, justo después
+    if (c.parentNode !== grid || (pv && pv.parentNode === grid ? c.previousSibling !== pv : grid.firstChild !== c)) grid.insertBefore(c, lugar);
+    c.textContent = '';
+    c.appendChild(el('h4', '', '📡 Frescura de las fuentes de datos'));
+    const w = peor(l);
+    const ban = el('div', 'padding:6px 10px;border-radius:6px;border-left:5px solid ' + ST[w][0] + ';background:rgba(127,127,127,.14);margin-bottom:8px;font-size:13px;font-weight:bold;color:inherit', w === 'ok' ? 'Todas las fuentes están al día' : w === 'nd' ? 'Todavía no se consultó ninguna fuente' : w === 'atr' ? 'Hay fuentes atrasadas: los datos pueden no ser los más recientes' : 'Hay fuentes sin datos o con falla: no tome decisiones solo con lo que ve en pantalla');
+    ban.id = 'fresc-banner'; c.appendChild(ban);
+    const t = el('table', 'width:100%;border-collapse:collapse;font-size:12.5px;color:inherit'); t.id = 'fresc-tabla';
+    const hd = el('tr'); ['Fuente', 'Último dato', 'Estado', 'Detalle'].forEach(x => hd.appendChild(el('th', 'text-align:left;padding:4px 6px;border-bottom:1px solid rgba(148,163,184,.45)', x))); t.appendChild(hd);
+    l.forEach(x => { const tr = el('tr'); tr.setAttribute('data-fuente', x.k); const td = (css, v) => { const d = el('td', 'padding:4px 6px;border-bottom:1px solid rgba(148,163,184,.25);' + css, v); tr.appendChild(d); return d; };
+      td('font-weight:bold', x.nombre); td('', edadTxt(x.t)); td('font-weight:bold;color:' + ST[x.est][0] + ';filter:brightness(1.15)', ST[x.est][1] + ' ' + ST[x.est][2]); td('opacity:.8', x.nota); t.appendChild(tr); });
+    c.appendChild(t);
+    c.appendChild(el('div', 'font-size:11px;opacity:.7;margin-top:6px', 'Los datos del INA, la PNA y la DMH tienen su propia fecha; el servidor y Open-Meteo se juzgan por si la última consulta funcionó. Si una fuente oficial se corta, esta tarjeta lo muestra aunque el mapa siga con el último valor.'));
+  }
+  function tick() { try { const l = fuentes(); chip(l); tarjeta(l); } catch (e) { try { console.warn('frescura de fuentes:', e && e.message); } catch (_) { /* nada */ } } }
+  setInterval(tick, 5000); setTimeout(tick, 1500);
+  window.aresFrescura = { fuentes: fuentes, pintar: tick };
+})();
+</script>
+<!-- ===== FIN BLOQUE FRESCURA DE FUENTES ===== -->
 </body>
 </html>
