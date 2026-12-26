@@ -74,7 +74,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v95</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v96</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -327,7 +327,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwwvvRlILJlKmQAmCG3tU4KMsmezW8B3vSO3CFTaq3sFgLYMRtCS68hsWbcHKAOkEiSDA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbxY8b3Fiibi546kPYc3DYMdxdIZIk1KbFvbqMKtX6tg11RSIC9rjjSdnDAh9b2_MPvvUA/exec";
 
 
 ;
@@ -5562,8 +5562,35 @@ window.addEventListener('DOMContentLoaded', () => {
     const u = pts[pts.length - 1]; svg.appendChild(sv('circle', { cx: X(u[0]), cy: Y(u[1]), r: 3, fill: col }));
     return svg;
   }
+  // ---- ONDA DE CRECIDA EN CAMINO + PRONÓSTICO OFICIAL DEL INA (datos que arma el servidor al sincronizar niveles; no se calcula nada acá)
+  function pintarOnda(cuerpo) {
+    document.querySelectorAll('#onda-card').forEach(n => n.remove());
+    const o = serieRios && serieRios.onda; if (!o) return;
+    const mil = n => Math.round(n).toLocaleString('es-AR'), cort = d => String(d || '').slice(8, 10) + '/' + String(d || '').slice(5, 7);
+    const ES = { ONDA_CRITICA: ['🌊 ONDA DE CRECIDA EN CAMINO', '#7f1d1d', '#ef4444'], ONDA: ['🌊 Onda de crecida en camino', '#78350f', '#f59e0b'], ALTO: ['Caudal alto sostenido en Yacyretá', '#1e293b', '#f59e0b'], BAJANDO: ['Caudal de Yacyretá en descenso', '#14532d', '#22c55e'], VIGILANCIA: ['Vigilancia: el caudal de Yacyretá está subiendo', '#1e293b', '#38bdf8'], NORMAL: ['Sin señal de onda en Yacyretá', '#1e293b', '#475569'], SIN_DATO: ['Sin dato reciente de Yacyretá', '#1e293b', '#475569'] };
+    const est = ES[o.estado] || ES.SIN_DATO, caja = el('div', 'margin:6px 0;padding:7px 8px;border:1px solid ' + est[2] + ';border-left-width:4px;border-radius:6px;background:' + est[1]); caja.id = 'onda-card';
+    caja.appendChild(el('div', 'font-weight:bold;font-size:13px', est[0]));
+    if (o.E) {
+      const d3 = o.E.d3, flecha = d3 === null ? '' : d3 >= (o.subeM3s || 1500) ? ' ▲ +' + mil(d3) : d3 <= -(o.subeM3s || 1500) ? ' ▼ ' + mil(d3) : ' ═ ' + (d3 > 0 ? '+' : '') + mil(d3);
+      caja.appendChild(el('div', 'font-size:12px;margin-top:3px', 'Yacyretá (caudal que sale): ' + mil(o.E.v) + ' m³/s el ' + cort(o.E.f) + (flecha ? ' · cambio en 3 días:' + flecha + ' m³/s' : '')));
+      caja.appendChild(el('div', 'font-size:11px;color:#cbd5e1', 'Umbrales del INA: alerta ' + mil(o.umbral.alerta) + ' · evacuación ' + mil(o.umbral.evac) + ' m³/s' + (o.A ? ' · ingresa ' + mil(o.A.v) : '') + (o.C ? ' · Confluencia ' + mil(o.C.v) : '')));
+      if ((o.estado === 'ONDA' || o.estado === 'ONDA_CRITICA') && o.ventana) caja.appendChild(el('div', 'font-size:12px;margin-top:4px;font-weight:bold', 'Se esperaría notarlo en Corrientes y Barranqueras del ' + o.ventana[0] + ' al ' + o.ventana[1] + ' (a los 3 a 5 días, con pico cerca del 4.º).'));
+    }
+    (o.paraguay || []).filter(p => p.sube && p.v >= p.alerta).forEach(p => caja.appendChild(el('div', 'font-size:12px;margin-top:3px', '🔼 Río Paraguay subiendo: ' + p.est + ' ' + f2(p.v) + ' m (+' + f2(p.d3) + ' m en 3 días; alerta ' + f2(p.alerta) + ' m). Aporta a Corrientes y Barranqueras; no se pudo medir su retardo.')));
+    (o.prono || []).forEach(pr => {
+      const b = el('div', 'margin-top:6px;padding-top:5px;border-top:1px solid #334155'); b.appendChild(el('div', 'font-size:12px;font-weight:bold', 'Pronóstico oficial del INA · ' + pr.est));
+      b.appendChild(el('div', 'font-size:10.5px;color:#94a3b8', 'Emitido el ' + cort(pr.em) + ' · modelo ' + pr.mod + ' · el INA publica varios valores por fecha: se muestra el rango'));
+      (pr.filas || []).forEach(x => b.appendChild(el('div', 'font-size:12px', cort(x.f) + ': ' + f2(x.lo) + (x.hi - x.lo > 0.004 ? ' a ' + f2(x.hi) : '') + ' m' + (x.n >= 3 && x.hi - x.lo > 0.004 ? ' (intermedio ' + f2(x.med) + ')' : ''))));
+      caja.appendChild(b);
+    });
+    const horas = Math.round((Date.now() - Number(o.t || 0)) / 3600e3);
+    caja.appendChild(el('div', 'font-size:10.5px;color:#94a3b8;margin-top:6px', 'Estimación orientativa basada en el caudal de Yacyretá (14 años de datos del INA). No considera lluvia ni la operación de Itaipú: el pronóstico oficial del INA manda. Actualizado hace ' + (horas < 1 ? 'menos de 1' : horas) + ' h.'));
+    if (panel && zonaPartes && zonaPartes.parentNode === panel) panel.insertBefore(caja, zonaPartes);          // arriba de todo: es el aviso más importante del panel
+    else cuerpo.insertBefore(caja, cuerpo.querySelector('summary') ? cuerpo.querySelector('summary').nextSibling : cuerpo.firstChild);
+  }
   function pintarRios() {
     if (!zonaRios) return; [...zonaRios.children].forEach(n => { if (n.tagName !== 'SUMMARY') n.remove(); }); const cuerpo = zonaRios, series = (serieRios && serieRios.series) || {}, hs = (serieRios && serieRios.horas) || 72, est = (typeof estacionesHidro !== 'undefined' && estacionesHidro) || [];
+    pintarOnda(cuerpo);
     if (!est.length) { cuerpo.appendChild(el('div', 'font-size:12px;color:#94a3b8;margin:4px 0', 'Este teatro no tiene estaciones hidrométricas cargadas.')); return; }
     let hay = 0;
     est.forEach(s => {
