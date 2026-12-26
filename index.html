@@ -76,7 +76,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v97</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v98</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -7066,6 +7066,25 @@ window.addEventListener('DOMContentLoaded', () => {
     panel.appendChild(el('div', 'font-size:11.5px;color:#475569', 'Cargue el PDF de Prefectura (o pegue su texto) o corrija un nivel a mano: el mapa y las alertas se actualizan al instante para todo el teatro.'));
     document.body.appendChild(panel);
   }
+  /* Botón «Sincronizar ahora con INA / Prefectura»: lo usan el panel Ríos (Meteorólogo) y la barra lateral (Administrador, que no ve ese panel) */
+  function crearSync() {
+    const s = el('div', 'margin:8px 0'); const b = el('button', 'background:#0369a1;color:#fff;border:0;border-radius:4px;padding:6px 10px;cursor:pointer;width:100%;font-size:12px', '🔄 Sincronizar ahora con INA / Prefectura'); b.type = 'button';
+    const est = el('div', 'font-size:11.5px;color:#475569;margin-top:4px');
+    b.onclick = async () => {
+      b.disabled = true; est.textContent = '⏳ Extrayendo datos oficiales…';
+      try {
+        const res = await fetch(COP_API_URL, { method: 'POST', body: JSON.stringify({ action: 'SYNC_PNA', email: sesionActiva.email, pin: sesionActiva.pin }) });
+        let r = null; try { r = await res.json(); } catch (_) { /* sin JSON */ }
+        if (r && r.status === 'success') {
+          const n = Array.isArray(r.nombres) ? r.nombres.length : (isFinite(r.actualizadas) ? r.actualizadas : null), sd = Array.isArray(r.sin_dato) ? r.sin_dato.length : 0;
+          est.textContent = '✅ Actualizado' + (n !== null ? ': ' + n + ' estación(es)' : '') + (r.fuente ? ' · ' + r.fuente : '') + (sd ? ' · sin dato: ' + r.sin_dato.slice(0, 4).join(', ') : '') + (r.aviso ? ' · ' + r.aviso : '') + '.';
+        } else est.textContent = '⚠ ' + ((r && r.message) || 'Sin confirmación del servidor.');
+        try { if (typeof window.refrescarDatosServer === 'function') await window.refrescarDatosServer(); } catch (_) { /* nada */ }
+      } catch (_) { est.textContent = '❌ Sin conexión.'; }
+      b.disabled = false;
+    };
+    s.append(b, est); return s;
+  }
   function llenarPanel() {
     if (movido) return;
     const pdf = $('input-pdf-pna'), dPdf = pdf && pdf.closest('details'), form = document.querySelector('form[onsubmit*="cargarNivelManual"]'), dMan = form && form.closest('details');
@@ -7082,20 +7101,7 @@ window.addEventListener('DOMContentLoaded', () => {
     inp.onchange = ev => { if (typeof window.cargarArchivoInundacionOCortes === 'function') window.cargarArchivoInundacionOCortes(ev); };
     g.append(el('div', 'font-size:11.5px;color:#475569', 'Carga el polígono de agua en el mapa de esta sesión (CONAE, IGN, etc.). Solo se ve en su propia pantalla.'), inp);
     d.appendChild(g); panel.appendChild(d);
-    /* sincronizar con INA */
-    const s = el('div', 'margin:8px 0'); const b = el('button', 'background:#0369a1;color:#fff;border:0;border-radius:4px;padding:6px 10px;cursor:pointer;width:100%;font-size:12px', '🔄 Sincronizar ahora con INA / Prefectura'); b.type = 'button';
-    const est = el('div', 'font-size:11.5px;color:#475569;margin-top:4px');
-    b.onclick = async () => {
-      b.disabled = true; est.textContent = '⏳ Extrayendo datos oficiales…';
-      try {
-        const res = await fetch(COP_API_URL, { method: 'POST', body: JSON.stringify({ action: 'SYNC_PNA', email: sesionActiva.email, pin: sesionActiva.pin }) });
-        let r = null; try { r = await res.json(); } catch (_) { /* sin JSON */ }
-        est.textContent = r && r.status === 'success' ? '✅ Actualizado.' : '⚠ ' + ((r && r.message) || 'Sin confirmación del servidor.');
-        try { if (typeof window.refrescarDatosServer === 'function') await window.refrescarDatosServer(); } catch (_) { /* nada */ }
-      } catch (_) { est.textContent = '❌ Sin conexión.'; }
-      b.disabled = false;
-    };
-    s.append(b, est); panel.appendChild(s);
+    panel.appendChild(crearSync());
     movido = true;
   }
   function boton() {
@@ -7115,6 +7121,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!meteo && panel) panel.classList.remove('abierto');
     if (!auth()) return;
     if (!meteo) {                                  // barra lateral
+      if (rol() === 'administrador' && !$('sync-ina-admin')) {          // el Administrador no ve el panel «Ríos»: el botón de sincronizar va arriba de la barra lateral
+        const dp = $('input-pdf-pna') && $('input-pdf-pna').closest('details');
+        if (dp && dp.parentNode) { const w = crearSync(); w.id = 'sync-ina-admin'; dp.parentNode.insertBefore(w, dp); }
+      } else if (rol() !== 'administrador' && $('sync-ina-admin')) $('sync-ina-admin').remove();
       const pdf = $('input-pdf-pna'), form = document.querySelector('form[onsubmit*="cargarNivelManual"]');
       ocultar(pdf && pdf.closest('details'), !puedeRios()); ocultar(form && form.closest('details'), !puedeRios());
       const pan = $('panel-auto-inundaciones');
