@@ -74,7 +74,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-11-06-x</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v95</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -327,7 +327,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbwx_iKgLm6TTOB1pcNANvFdxUb2dEB0-1z0_Kk_p_1YQuxppVAoTgT4bGH2PRBr8KMUaA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwwvvRlILJlKmQAmCG3tU4KMsmezW8B3vSO3CFTaq3sFgLYMRtCS68hsWbcHKAOkEiSDA/exec";
 
 
 ;
@@ -3982,14 +3982,16 @@ window.addEventListener('DOMContentLoaded', () => {
     cab.appendChild(el('b', 'font-size:15px;flex:1;min-width:200px', '🛰 PANEL DE MANDO — TODOS LOS TEATROS DE OPERACIONES'));
     const act = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer', '↻ Actualizar'); act.type = 'button';
     const cer = el('button', 'padding:5px 12px;border-radius:4px;border:none;background:#dc2626;color:#fff;cursor:pointer', 'Cerrar'); cer.type = 'button';
-    const bNT = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #16a34a;background:#14532d;color:#fff;cursor:pointer', '➕ Nuevo teatro'); bNT.type = 'button';
-    const bNU = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #2563eb;background:#1e3a8a;color:#fff;cursor:pointer', '👤 Nuevo usuario'); bNU.type = 'button';
-    const bUS = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #7c3aed;background:#4c1d95;color:#fff;cursor:pointer', '👥 Usuarios'); bUS.type = 'button';
+    const bNT = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #16a34a;background:#14532d;color:#fff;cursor:pointer', '➕ Nuevo teatro'); bNT.type = 'button'; bNT.id = 'btn-nteatro';
+    const bNU = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #2563eb;background:#1e3a8a;color:#fff;cursor:pointer', '👤 Nuevo usuario'); bNU.type = 'button'; bNU.id = 'btn-nusuario';
+    const bUS = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #7c3aed;background:#4c1d95;color:#fff;cursor:pointer', '👥 Usuarios'); bUS.type = 'button'; bUS.id = 'btn-usuarios';
     const bAS = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #0891b2;background:#164e63;color:#fff;cursor:pointer', '🧭 Asistente de teatro'); bAS.type = 'button'; bAS.id = 'btn-asistente'; bAS.title = 'Describa el teatro que quiere y el sistema lo configura (con vista previa)';
     const bDM = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #d97706;background:#78350f;color:#fff;cursor:pointer', '🎟 Usuarios de prueba'); bDM.type = 'button'; bDM.id = 'btn-demos'; bDM.title = 'Cuentas de demostración con su propio teatro de práctica, para evaluadores y compradores';
     const bSA = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #059669;background:#064e3b;color:#fff;cursor:pointer', '🩺 Salud y respaldos'); bSA.type = 'button'; bSA.id = 'btn-salud'; bSA.title = 'Estado del servidor, respaldos automáticos y uso del sistema';
     const bPR = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #16a34a;background:#14532d;color:#fff;cursor:pointer', '🎓 Teatros de práctica'); bPR.type = 'button'; bPR.id = 'btn-practica'; bPR.title = 'Teatros de entrenamiento ya cargados (datos de EJEMPLO) para que los cursantes aprendan a usar el sistema';
-    cab.append(bSA, bDM, bPR, bAS, bNT, bNU, bUS, act, cer); fondo.appendChild(cab);
+    const bMS = el('button', 'padding:5px 12px;border-radius:4px;border:1px solid #2563eb;background:#1e3a8a;color:#fff;cursor:pointer', '🧭 Misiones'); bMS.type = 'button'; bMS.id = 'btn-ms-panel'; bMS.title = 'Guía opcional para crear y conducir teatros'; bMS.onclick = () => { if (window.aresMisiones) window.aresMisiones.abrir('crear'); };
+    cab.append(bMS, bSA, bDM, bPR, bAS, bNT, bNU, bUS, act, cer); fondo.appendChild(cab);
+    window.__mandoEmail = email; setTimeout(() => { try { if (window.aresMisiones) window.aresMisiones.abrirPrimera(); } catch (_) { /* nada */ } }, 700);
     const cuerpo = el('div', 'padding:14px 16px;max-width:1300px;margin:0 auto'); fondo.appendChild(cuerpo); document.body.appendChild(fondo);
     let mapa = null, usuariosTodos = [];
     cer.onclick = () => { try { if (mapa) mapa.remove(); } catch (_) {} fondo.remove(); };
@@ -4082,6 +4084,15 @@ window.addEventListener('DOMContentLoaded', () => {
         const w = el('div'); c.appendChild(w);
         const b2 = (t, fn, col) => { const b = el('button', 'padding:4px 8px;border:1px solid #475569;border-radius:4px;background:' + (col || '#334155') + ';color:#fff;cursor:pointer;font-size:11.5px;margin:1px', t); b.type = 'button'; b.onclick = fn; return b; };
         const nota = t => el('div', 'font-size:11.5px;color:#94a3b8;margin-top:6px', t);
+        async function sembrar(cod, desde, total, informe) {      // carga los escenarios completos por etapas (cada una es una llamada corta al servidor)
+          for (let n = desde; n <= total; n++) {
+            msg.style.color = '#93c5fd'; msg.textContent = 'Cargando escenarios… etapa ' + n + ' de ' + total + ' (no cierre esta ventana)';
+            let r; try { r = await admin('DEMO_SEMBRAR', { codigo: cod, etapa: n }); } catch (e) { r = { status: 'error', message: (e && e.message) || 'Sin conexión o tiempo agotado' }; }
+            if (r.status !== 'success') { informe.push('✘ Etapa ' + n + ' de ' + total + ': ' + (r.message || 'error') + '. Reintente desde la lista con «Completar escenarios».'); return false; }
+            (r.informe || []).forEach(t => informe.push(t));
+          }
+          informe.push('✔ Escenarios completos cargados (' + total + ' etapas).'); return true;
+        }
         function credenciales(r, titulo, persona) {
           w.textContent = ''; msg.textContent = ''; w.appendChild(el('div', 'font-weight:bold;color:#4ade80;font-size:14px', '✅ ' + titulo));
           const url = location.href.split('#')[0].split('?')[0]; const L = ['Acceso de prueba a A.R.E.S. C4I' + (persona ? ' — ' + persona : ''), 'Dirección: ' + url, ''];
@@ -4093,11 +4104,12 @@ window.addEventListener('DOMContentLoaded', () => {
         }
         async function lista() {
           w.textContent = ''; msg.textContent = ''; const j = await admin('DEMO_LISTAR'); if (j.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (j.message || 'Error'); return; }
-          w.appendChild(nota('Cada demo es una persona con SU PROPIO teatro de práctica (ejemplos cargados, incluido combate y decisión) y cuentas por rol. No ve otros teatros ni este panel, y vence sola.'));
+          w.appendChild(nota('Cada demo es una persona con SU PROPIO teatro de práctica (ejemplos de todos los tipos: combate y decisión, sanitario, instalaciones, brote, incendio, ríos y electoral, ya cargados) y cuentas por rol. No ve otros teatros ni este panel, y vence sola.'));
           const top = el('div', 'margin:8px 0'); top.appendChild(b2('➕ Nuevo usuario de prueba', nuevo, '#16a34a')); w.appendChild(top);
           if (!j.demos.length) w.appendChild(nota('Todavía no hay demos.'));
           j.demos.forEach(d => { const f = el('div', 'padding:6px 0;border-top:1px solid #334155;font-size:12.5px'); f.appendChild(el('div', 'font-weight:bold', d.persona + ' · ' + d.correo)); f.appendChild(el('div', 'color:' + (d.activa && !d.vencida ? '#86efac' : '#fca5a5'), d.codigo + ' · ' + d.cuentas + ' cuenta(s) · ' + (!d.activa ? 'dada de baja' : d.vencida ? 'VENCIDA el ' + fh(d.vence) : 'activa, vence ' + fh(d.vence))));
             const ac = el('div'); const ren = async (dias, nc) => { msg.style.color = '#93c5fd'; msg.textContent = 'Procesando…'; const r = await admin('DEMO_RENOVAR', { codigo: d.codigo, dias: dias, nuevaClave: nc }); if (r.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (r.message || 'Error'); return; } if (nc) credenciales(r, r.message, d.persona); else lista(); };
+            if (d.activa && d.etapa < d.etapas) ac.appendChild(b2('📦 Completar escenarios (' + d.etapa + '/' + d.etapas + ')', async () => { const inf = []; const ok = await sembrar(d.codigo, d.etapa + 1, d.etapas, inf); msg.style.color = ok ? '#86efac' : '#fca5a5'; msg.textContent = inf[inf.length - 1] || ''; if (ok) lista(); }, '#1d4ed8'));
             ac.appendChild(b2('+7 días', () => ren(7, false))); ac.appendChild(b2('+30 días', () => ren(30, false))); ac.appendChild(b2('Nueva clave', () => ren(d.vence ? Math.max(1, Math.ceil((d.vence - Date.now()) / 86400000)) : 0, true), '#475569'));
             if (d.activa) { const bb = b2('Dar de baja', async () => { if (!bb.dataset.c) { bb.dataset.c = '1'; bb.textContent = '¿Confirmar baja?'; msg.style.color = '#fde68a'; msg.textContent = 'Se desactivan las cuentas y el teatro de ' + d.codigo + ' (los datos se conservan). Vuelva a pulsar para confirmar.'; return; } const r = await admin('DEMO_BAJA', { codigo: d.codigo }); if (r.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (r.message || 'Error'); } else lista(); }, '#7f1d1d'); ac.appendChild(bb); } f.appendChild(ac); w.appendChild(f); });
         }
@@ -4107,9 +4119,9 @@ window.addEventListener('DOMContentLoaded', () => {
           const dias = campo(w, 'Duración', 'select', null, '7', i => { [['7', '7 días'], ['30', '30 días'], ['0', 'Sin vencimiento']].forEach(x => { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; i.appendChild(o); }); i.value = '7'; });
           const hoja = campo(w, 'ID de la planilla (vacío = crearla automáticamente)', 'text', 'opcional', '');
           const l = el('label', 'display:block;margin-top:8px;font-size:12.5px'); const ck = el('input'); ck.type = 'checkbox'; ck.checked = true; l.appendChild(ck); l.appendChild(document.createTextNode(' Incluir cuentas de Planificador, Operador y Meteorólogo para probar cada rol')); w.appendChild(l);
-          w.appendChild(nota('Se crea un teatro de práctica nuevo (EJERCICIO) con sectores, personal desplegado, unidades, locales de votación, fuerzas de combate y un ejercicio de decisión listos. Puede tardar unos segundos y crea una planilla en su Drive por cada demo.'));
+          w.appendChild(nota('Se crea un teatro de práctica nuevo (EJERCICIO) con todos los escenarios cargados (sectores, personal, unidades, locales de votación, combate y decisión, hospitales, instalaciones, brote epidémico, incendio, ríos y un ejercicio guiado). Se carga por etapas y puede tardar uno o dos minutos; crea una planilla en su Drive por cada demo.'));
           const fila = el('div', 'display:flex;gap:8px;margin-top:12px'); const ok = el('button', 'flex:1;padding:8px;border:none;border-radius:4px;background:#16a34a;color:#fff;cursor:pointer;font-weight:bold', '✅ Crear'); ok.type = 'button';
-          ok.onclick = async () => { ok.disabled = true; msg.style.color = '#93c5fd'; msg.textContent = 'Creando la demo… (unos segundos)'; try { const r = await admin('DEMO_CREAR', { nombre: nom.value, correo: cor.value, dias: Number(dias.value), roles: ck.checked, sheetId: hoja.value.trim() }); if (r.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (r.message || 'Error'); } else { credenciales(r, r.message, nom.value); cargar(); } } catch (e) { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (e && e.message || 'Error'); } ok.disabled = false; };
+          ok.onclick = async () => { ok.disabled = true; msg.style.color = '#93c5fd'; msg.textContent = 'Creando la demo… (unos segundos; después se cargan los escenarios)'; try { const r = await admin('DEMO_CREAR', { nombre: nom.value, correo: cor.value, dias: Number(dias.value), roles: ck.checked, sheetId: hoja.value.trim() }); if (r.status !== 'success') { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (r.message || 'Error'); } else { r.informe = (r.informe || []).slice(); await sembrar(r.codigo, 1, r.etapas || 3, r.informe); credenciales(r, r.message, nom.value); cargar(); } } catch (e) { msg.style.color = '#fca5a5'; msg.textContent = '⚠ ' + (e && e.message || 'Error'); } ok.disabled = false; };
           fila.append(ok, b2('← Volver', lista)); w.appendChild(fila);
         }
         lista();
@@ -13345,168 +13357,290 @@ async function salaBannerMenu() {
 })();
 </script>
 <!-- ===== FIN BLOQUE PUSH ===== -->
-<!-- ===== INICIO BLOQUE BIENVENIDA: guia de 3 pasos para demos (pegar ULTIMO, antes de </body>) ===== -->
+<!-- ===== INICIO BLOQUE MISIONES: guia opcional por funciones (reemplaza a la guia de 3 pasos; pegar ULTIMO, antes de </body>) ===== -->
 <style>
   /* mapa protagonista: panel lateral mas angosto en escritorio y pestaña de plegado visible */
   @media (min-width: 801px) { #sidebar { width: 380px !important; } }
   .ctl-sidebar a { background: #111a2e !important; color: #e2e8f0 !important; border: 1px solid #26344f; width: 32px !important; height: 32px !important; line-height: 30px !important; }
   .ctl-sidebar a:hover { background: #1b2a47 !important; color: #fff !important; }
 
-  #bv-fondo { position: fixed; inset: 0; z-index: 2147483200; background: rgba(5,9,18,.72); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-  #bv-caja { width: min(560px, 100%); background: #111a2e; color: #e2e8f0; border: 1px solid #26344f; border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.65); padding: 22px 22px 16px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  #bv-caja h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: .01em; }
-  #bv-caja .bv-sub { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #94a3b8; }
-  #bv-caja .bv-vence { display: inline-block; margin-bottom: 14px; padding: 3px 9px; border-radius: 999px; background: #1b2a47; color: #93c5fd; font-size: 12px; font-weight: 600; }
-  .bv-paso { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid #26344f; border-radius: 10px; background: #16213a; margin-bottom: 10px; }
-  .bv-paso.hecho { border-color: #166534; background: #10261c; }
-  .bv-num { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
-  .bv-paso.hecho .bv-num { background: #16a34a; }
-  .bv-txt { flex: 1 1 auto; min-width: 0; }
-  .bv-txt b { display: block; font-size: 14.5px; margin-bottom: 2px; }
-  .bv-txt span { font-size: 12.5px; line-height: 1.45; color: #94a3b8; }
-  .bv-btn { flex: 0 0 auto; align-self: center; background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  .bv-btn:hover { background: #3b82f6; }
-  .bv-paso.hecho .bv-btn { background: transparent; border: 1px solid #166534; color: #86efac; }
-  #bv-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-  #bv-pie button { background: transparent; border: 1px solid #334155; color: #cbd5e1; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
-  #bv-pie button:hover { background: #1b2a47; }
-  #bv-pie .bv-prog { font-size: 12px; color: #94a3b8; }
-  #bv-fin { margin: 4px 0 8px; padding: 10px 12px; border-radius: 10px; background: #10261c; border: 1px solid #166534; color: #bbf7d0; font-size: 13px; line-height: 1.5; }
-  #bv-pildora { position: fixed; z-index: 2147483100; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; background: #2563eb; color: #fff; border: none; border-radius: 999px; padding: 9px 14px 9px 12px; font: 700 12.5px system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; }
-  #bv-pildora:hover { background: #3b82f6; }
-  #bv-pildora .bv-mini { background: rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; }
-  #bv-consejo { position: fixed; z-index: 2147483100; left: 50%; top: 96px; transform: translateX(-50%); max-width: min(92vw, 440px); background: #111a2e; color: #e2e8f0; border: 1px solid #3b82f6; border-radius: 10px; padding: 10px 14px; font: 600 13px/1.45 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
-  .bv-resalte { outline: 3px solid #60a5fa !important; outline-offset: 2px; animation: bvlat 1.1s ease-in-out 4; }
-  @keyframes bvlat { 50% { outline-color: rgba(96,165,250,.15); } }
-  @media (max-width: 560px) { #bv-caja { padding: 16px 14px 12px; } .bv-paso { flex-wrap: wrap; } .bv-btn { width: 100%; align-self: stretch; } }
-  @media (prefers-reduced-motion: reduce) { .bv-resalte { animation: none; } }
+  #ms-fondo { position: fixed; inset: 0; z-index: 2147483200; background: rgba(5,9,18,.72); display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
+  #ms-caja { width: min(640px, 100%); max-height: calc(100vh - 28px); display: flex; flex-direction: column; background: #111a2e; color: #e2e8f0; border: 1px solid #26344f; border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.65); padding: 18px 18px 12px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #ms-caja h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: .01em; }
+  #ms-caja .ms-sub { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: #94a3b8; }
+  #ms-caja .ms-vence { display: inline-block; margin-bottom: 8px; padding: 3px 9px; border-radius: 999px; background: #1b2a47; color: #93c5fd; font-size: 12px; font-weight: 600; }
+  #ms-tabs { display: flex; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
+  #ms-tabs button { background: transparent; border: 1px solid #334155; color: #cbd5e1; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+  #ms-tabs button.act { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700; }
+  #ms-barra { height: 6px; border-radius: 3px; background: #1e293b; margin: 0 0 10px; overflow: hidden; }
+  #ms-barra > div { height: 100%; background: #22c55e; transition: width .3s; }
+  #ms-lista { overflow-y: auto; min-height: 120px; padding-right: 2px; }
+  .ms-paso { display: flex; gap: 11px; align-items: flex-start; padding: 10px 11px; border: 1px solid #26344f; border-radius: 10px; background: #16213a; margin-bottom: 8px; }
+  .ms-paso.hecho { border-color: #166534; background: #10261c; }
+  .ms-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+  .ms-paso.hecho .ms-num { background: #16a34a; }
+  .ms-txt { flex: 1 1 auto; min-width: 0; }
+  .ms-txt b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .ms-txt span { font-size: 12.5px; line-height: 1.45; color: #94a3b8; }
+  .ms-btn { flex: 0 0 auto; align-self: center; background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .ms-btn:hover { background: #3b82f6; }
+  .ms-paso.hecho .ms-btn { background: transparent; border: 1px solid #166534; color: #86efac; }
+  .ms-marcha { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #1c2a14; border: 1px solid #4d7c0f; font-size: 12.5px; line-height: 1.5; color: #d9f99d; }
+  .ms-marcha button { margin-top: 6px; background: #4d7c0f; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; cursor: pointer; font-size: 12.5px; }
+  .ms-marcha .ms-res { margin-top: 6px; color: #bef264; }
+  #ms-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  #ms-pie button { background: transparent; border: 1px solid #334155; color: #cbd5e1; border-radius: 8px; padding: 6px 11px; font-size: 12.5px; cursor: pointer; }
+  #ms-pie button:hover { background: #1b2a47; }
+  #ms-pie .ms-prog { font-size: 12px; color: #94a3b8; }
+  #ms-pildora { position: fixed; z-index: 2147483100; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; background: #2563eb; color: #fff; border: none; border-radius: 999px; padding: 9px 14px 9px 12px; font: 700 12.5px system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.5); cursor: pointer; }
+  #ms-pildora:hover { background: #3b82f6; }
+  #ms-pildora .ms-mini { background: rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; }
+  #ms-consejo { position: fixed; z-index: 2147483100; left: 50%; top: 96px; transform: translateX(-50%); max-width: min(92vw, 440px); background: #111a2e; color: #e2e8f0; border: 1px solid #3b82f6; border-radius: 10px; padding: 10px 14px; font: 600 13px/1.45 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  #ms-coach { position: fixed; z-index: 2147483090; left: 14px; bottom: 58px; width: min(340px, calc(100vw - 28px)); background: #1c1917; color: #fde68a; border: 1px solid #d97706; border-radius: 12px; padding: 10px 12px; font: 13px/1.45 system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  #ms-coach b { display: block; color: #fbbf24; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 3px; }
+  #ms-coach button { margin-top: 6px; background: transparent; border: 1px solid #92400e; color: #fcd34d; border-radius: 8px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+  .ms-resalte { outline: 3px solid #60a5fa !important; outline-offset: 2px; animation: mslat 1.1s ease-in-out 4; }
+  @keyframes mslat { 50% { outline-color: rgba(96,165,250,.15); } }
+  @media (max-width: 560px) { #ms-caja { padding: 14px 12px 10px; } .ms-paso { flex-wrap: wrap; } .ms-btn { width: 100%; align-self: stretch; } }
+  @media (prefers-reduced-motion: reduce) { .ms-resalte { animation: none; } }
 </style>
 <script>
-/* A.R.E.S.: guia de bienvenida de tres pasos (mira el mapa, proba el ejercicio, envia un mensaje).
-   Se abre sola, una vez, solo con cuentas de DEMOSTRACION; cualquiera la puede reabrir desde el menu de usuario.
-   El avance se recuerda en este navegador y no toca ningun dato. */
+/* A.R.E.S.: MISIONES. Guia opcional por funciones para usuarios de prueba, instructores y creadores de teatros.
+   - Se abre sola UNA vez (cuentas de demostracion y creadores); despues se reabre desde el menu de usuario o la pildora «Misiones».
+   - Cada mision se marca sola cuando la accion sale de verdad (o al abrir la funcion, si solo se trata de mirarla). Solo se muestran las funciones que el rol y el teatro tienen.
+   - «Mostrame» abre el menu, resalta el boton y explica; no hace nada por la persona.
+   - En teatros de demostracion o practica, el Administrador puede «Poner en marcha» el escenario, y el «Entrenador» va diciendo que hacer ante cada aviso del ejercicio guiado.
+   El avance se recuerda en este navegador; ningun dato de la operacion se modifica por usar la guia. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
   const logueado = () => { try { return !!(sesionActiva && sesionActiva.autenticado); } catch (_) { return false; } };
-  const miEmail = () => { try { return String(sesionActiva.email || '').toLowerCase(); } catch (_) { return ''; } };
-  const clave = () => 'ares_bv_' + miEmail();
-  const cargarEst = () => { try { const o = JSON.parse(localStorage.getItem(clave()) || '{}'); return { p: Array.isArray(o.p) ? o.p.slice(0, 3).map(Boolean) : [false, false, false], visto: !!o.visto, oculta: !!o.oculta }; } catch (_) { return { p: [false, false, false], visto: false, oculta: false }; } };
-  let est = { p: [false, false, false], visto: false, oculta: false }, cargadoPara = '';
-  const guardarEst = () => { try { localStorage.setItem(clave(), JSON.stringify(est)); } catch (_) { /* sin almacenamiento: sigue funcionando en memoria */ } };
-  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  const hechos = () => est.p.filter(Boolean).length;
+  const miEmail = () => { try { return String(sesionActiva.email || window.__mandoEmail || '').toLowerCase(); } catch (_) { return ''; } };
+  const rolMio = () => { try { return String(sesionActiva.rol || '').toLowerCase(); } catch (_) { return ''; } };
   const esDemo = () => !!window.__demo;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const visible = b => { try { return !!b && getComputedStyle(b).display !== 'none' && !b.hidden; } catch (_) { return false; } };
+  const clave = () => 'ares_ms_' + miEmail();
 
-  const PASOS = [
-    { t: 'Mirá el mapa', d: 'El mapa es el centro de todo: unidades, zonas, alertas y pronóstico en una sola vista. Movelo, acercate y activá las capas que quieras.', b: 'Ver el mapa', f: accionMapa },
-    { t: 'Probá el ejercicio', d: 'Simulá una decisión táctica: armá un plan, verificá si es factible y mirá cómo reacciona el enemigo. Todo con datos de ejemplo.', b: 'Abrir el ejercicio', f: accionEjercicio },
-    { t: 'Enviá un mensaje', d: 'Mensajería interna cifrada dentro del sistema: elegí a quién y cómo (aviso, tarea o mensaje) y mandalo. Es la forma de comunicarse sin salir de A.R.E.S.', b: 'Escribir un mensaje', f: accionMensaje }
+  /* ---------- Misiones de operacion: aparece cada una solo si el boton existe para este rol y teatro ---------- */
+  const OPER = [
+    { id: 'mapa', t: 'Recorré el mapa', d: 'El mapa es el centro de todo: unidades, zonas, alertas y pronóstico en una sola vista. Movelo, acercate y activá capas.', h: 'Rueda o botones + y − para acercar; el panel «Capas» (a la derecha) enciende y apaga lo que se dibuja. El panel lateral se pliega con la flecha.', fn: 'mapa' },
+    { id: 'msg', t: 'Enviá un mensaje', d: 'Elegí a quién y de qué tipo (aviso, tarea o mensaje) y envialo. Es la forma de comunicarse sin salir de A.R.E.S.', h: 'Mensajes: elegí destinatarios (todos, un rol o una persona), el tipo y la prioridad. Los urgentes piden acuse de recibo.', btn: ['btn-mensajes'], acts: ['MSG_ENVIAR'] },
+    { id: 'acuse', t: 'Confirmá la recepción de un aviso', d: 'Los avisos importantes piden acuse. Abrí Mensajes y confirmá uno: queda registrado quién lo recibió y cuándo.', btn: ['btn-mensajes'], acts: ['MSG_ACUSE'] },
+    { id: 'tarea', t: 'Creá una tarea', d: 'Asignale una tarea a alguien del teatro, con plazo, y seguila hasta cerrarla.', h: 'Tareas: «Nueva», responsable y plazo. El estado se actualiza desde la misma lista.', btn: ['btn-tareas'], acts: ['TAREA_GUARDAR'] },
+    { id: 'trazo', t: 'Dibujá un trazo en el mapa', d: 'Marcá rutas, áreas o puntos sobre el mapa y compartilos con el teatro.', btn: ['btn-trazos'], acts: ['TRAZO_GUARDAR'] },
+    { id: 'rios', t: 'Mirá los niveles de los ríos', d: 'Compará el nivel actual con los umbrales de alerta y de evacuación. En la demostración los valores son de ejemplo.', btn: ['btn-rios'], open: true },
+    { id: 'meteo', t: 'Emití un parte meteorológico', d: 'El parte llega como aviso a todo el teatro. Probá redactar uno corto.', btn: ['btn-meteo'], acts: ['MET_PARTE_EMITIR'] },
+    { id: 'medios', t: 'Revisá los medios y unidades', d: 'Aeronaves, vehículos y embarcaciones disponibles, con su estado y ubicación.', btn: ['btn-medios'], open: true },
+    { id: 'plan', t: 'Calculá una planificación de medios', d: 'Indicá efectivos, materiales y zona: el sistema calcula los medios y recursos necesarios.', btn: ['btn-planificacion', 'btn-planificador'], acts: ['PLAN_CALCULAR', 'PLAN_GUARDAR'] },
+    { id: 'san', t: 'Gestioná la red sanitaria y el brote', d: 'Mirá la ocupación de camas, actualizá un hospital y avanzá unos días del brote epidémico simulado.', h: 'Sanidad: hospitales (camas, terapia, respiradores) y, en teatros de ejercicio, la simulación de epidemia por zonas con vacunación, oxígeno y personal.', btn: ['btn-sanidad'], acts: ['SAN_GUARDAR', 'EPI_AVANZAR', 'EPI_ORDEN'] },
+    { id: 'ins', t: 'Despachá un medio desde una instalación', d: 'Bomberos, comisarías, cuarteles: elegí una instalación y mandá un medio al mapa.', btn: ['btn-instalaciones'], acts: ['INS_DESPACHAR'] },
+    { id: 'fuego', t: 'Seguí el incendio forestal', d: 'Abrí el incidente cargado, recalculá la propagación y anotá una novedad en la bitácora.', btn: ['btn-fuego'], acts: ['FUE_CALCULAR', 'FUE_BITACORA'] },
+    { id: 'elec', t: 'Avanzá un local del operativo electoral', d: 'Cambiá la fase de un local, registrá un acta o una incidencia.', btn: ['btn-electoral'], acts: ['ELEC_FASE', 'ELEC_ACTA_CREAR', 'ELEC_INCIDENTE'] },
+    { id: 'comb', t: 'Mirá las fuerzas del ejercicio de combate', d: 'Fuerzas propias y enemigas con alcance y posición (datos de ejemplo).', btn: ['btn-combate'], open: true },
+    { id: 'dec', t: 'Resolvé el ejercicio de decisión', d: 'Armá un plan, verificá si es factible y mirá cómo reacciona el enemigo. Podés repetirlo con otra semilla.', btn: ['btn-decision', 'btn-simulacion'], acts: ['SIM_PLAN_EVALUAR', 'SIM_AVANZAR', 'SIM_PLAN_GUARDAR'] },
+    { id: 'caso', t: 'Hacé un caso de entrenamiento', d: 'Casos de decisión con puntaje, aciertos y justificación. El instructor ve tus intentos.', btn: ['btn-caso'], acts: ['DC_GUARDAR'] },
+    { id: 'ejer', t: 'Respondé al ejercicio guiado', d: 'Con el escenario en marcha llegan avisos, sube un río y falla un enlace. Leé cada aviso y registrá tu decisión.', h: 'Ejercicio: la píldora de tiempo muestra el reloj del ejercicio; «Decidir» registra tu respuesta a la última inyección.', btn: ['btn-ejercicio'], acts: ['EX_DECISION'] },
+    { id: 'sitrep', t: 'Generá un informe', d: 'Parte diario operativo (SITREP) con el estado del teatro, listo para imprimir o guardar.', btn: ['btn-sitrep'], open: true }
   ];
+  /* ---------- Misiones de quien crea y conduce teatros (Panel de mando o «Mi unidad») ---------- */
+  const CREAR = [
+    { id: 'c_asis', t: 'Creá un teatro con el Asistente', d: 'Describí lo que necesitás (por ejemplo, «ejercicio de incendio en Resistencia») y revisá la vista previa antes de crearlo.', btn: ['btn-asistente'], acts: ['ASIS_APLICAR'], donde: 'Panel de mando → «Asistente de teatro» (superadministrador).' },
+    { id: 'c_pobl', t: 'Cargá datos de ejemplo en un teatro', d: 'Sectores, personal, unidades y locales de ejemplo para que el teatro no arranque vacío.', btn: ['btn-asistente'], acts: ['ASIS_POBLAR'], donde: 'Panel de mando → Asistente → «Cargar datos de ejemplo en un teatro existente».' },
+    { id: 'c_user', t: 'Sumá una persona y asignale un rol', d: 'Administrador, Planificador, Operador o Meteorólogo: cada rol ve y puede hacer cosas distintas.', btn: ['btn-nusuario', 'btn-jefe'], acts: ['MIEMBRO', 'USUARIO'], donde: 'Panel de mando → «Nuevo usuario», o «Mi unidad» si sos Jefe de Teatro.' },
+    { id: 'c_prac', t: 'Creá un teatro de práctica', d: 'Un teatro de curso con datos de ejemplo ya cargados, que se restablece con un botón.', btn: ['btn-practica'], acts: ['PRACTICA_CREAR'], donde: 'Panel de mando → «Teatros de práctica» (superadministrador).' },
+    { id: 'c_demo', t: 'Creá un usuario de prueba', d: 'Una persona con su propio teatro completo, cuentas por rol y vencimiento automático.', btn: ['btn-demos'], acts: ['DEMO_CREAR'], donde: 'Panel de mando → «Usuarios de prueba» (superadministrador).' },
+    { id: 'c_esc', t: 'Guardá un escenario de ejercicio', d: 'Una secuencia de avisos, niveles de río y fallas programados en minutos de ejercicio.', btn: ['btn-ejercicio'], acts: ['EX_ESC_GUARDAR'], donde: 'Dentro de un teatro de ejercicio: botón «Ejercicio».' },
+    { id: 'c_ini', t: 'Iniciá y conducí un ejercicio', d: 'Elegí un escenario y una velocidad, pausá, inyectá un aviso a mano y finalizá.', btn: ['btn-ejercicio'], acts: ['EX_INICIAR'], donde: 'Dentro de un teatro de ejercicio: botón «Ejercicio».' },
+    { id: 'c_inf', t: 'Mirá el informe del ejercicio', d: 'Tiempos de lectura, decisiones, cumplimiento de plazos y rúbrica por inyección.', btn: ['btn-ejercicio'], acts: ['EX_INFORME', 'EX_DETALLE'], donde: 'Botón «Ejercicio» → Informe.' },
+    { id: 'c_rest', t: 'Restablecé un teatro de práctica', d: 'Vuelve a dejarlo como al inicio sin perder casos, asignaciones ni calificaciones.', btn: ['btn-caso'], acts: ['PRA_RESTABLECER'], donde: 'Botón «Entrenamiento» → Restablecer práctica (instructor).' }
+  ];
+  const TODAS = OPER.concat(CREAR);
 
-  function marcar(i) { if (i < 0 || i > 2 || est.p[i]) return; est.p[i] = true; guardarEst(); pintarPildora(); const c = $('bv-caja'); if (c) pintar(); }
+  /* ---------- estado ---------- */
+  let est = { hecho: {}, visto: false, oculta: false, coach: true }, cargadoPara = '', pestana = 'mis', infoDemo = null, infoDemoClave = '', ultimoRes = '', ultimoTip = '';
+  const cargarEst = () => { try { const o = JSON.parse(localStorage.getItem(clave()) || '{}'); return { hecho: (o.hecho && typeof o.hecho === 'object') ? o.hecho : {}, visto: !!o.visto, oculta: !!o.oculta, coach: o.coach !== false }; } catch (_) { return { hecho: {}, visto: false, oculta: false, coach: true }; } };
+  const guardarEst = () => { try { localStorage.setItem(clave(), JSON.stringify(est)); } catch (_) { /* sin almacenamiento: sigue en memoria */ } };
+  function asegurarEst() { if (cargadoPara !== miEmail()) { est = cargarEst(); cargadoPara = miEmail(); infoDemo = null; infoDemoClave = ''; } }
+  const esCreador = () => !!window.__super || visible($('btn-jefe'));
+  const anclaVisible = m => !m.btn ? true : m.btn.some(id => visible($(id)));
+  function lista(tab) {
+    if (tab === 'crear') return CREAR.filter(m => !m.btn || anclaVisible(m) || window.__super);
+    return OPER.filter(anclaVisible);
+  }
+  const hechos = tab => lista(tab).filter(m => est.hecho[m.id]).length;
+  function marcar(id) { if (!id || est.hecho[id]) return; asegurarEst(); est.hecho[id] = true; guardarEst(); pintarPildora(); if ($('ms-caja')) pintar(); }
 
+  /* ---------- aviso corto y resalte ---------- */
   function consejo(txt) {
-    const a = $('bv-consejo'); if (a) a.remove();
-    const d = el('div', '', txt); d.id = 'bv-consejo'; d.setAttribute('role', 'status'); document.body.appendChild(d);
-    setTimeout(() => { if (d.parentNode) d.remove(); }, 8000);
+    const a = $('ms-consejo'); if (a) a.remove();
+    const d = el('div', '', txt); d.id = 'ms-consejo'; d.setAttribute('role', 'status'); document.body.appendChild(d);
+    setTimeout(() => { if (d.parentNode) d.remove(); }, 9000);
   }
-  function resaltar(nodo) { if (!nodo) return; nodo.classList.add('bv-resalte'); setTimeout(() => nodo.classList.remove('bv-resalte'), 5200); }
+  function resaltar(nodo) { if (!nodo) return; nodo.classList.add('ms-resalte'); try { nodo.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { /* nada */ } setTimeout(() => nodo.classList.remove('ms-resalte'), 5600); }
 
-  function accionMapa() {
+  function mostrar(m) {
     cerrar(true);
-    try { if (typeof cambiarPestana === 'function') cambiarPestana('tactica'); } catch (_) { /* ya esta */ }
-    try { if (window.aresSidebar && !window.aresSidebar.oculto()) window.aresSidebar.ocultar(); } catch (_) { /* nada */ }
-    const bar = document.querySelector('.layer-control-bar');
-    if (bar) { bar.classList.remove('lc-cerrada'); const t = bar.querySelector('.lc-toggle'); if (t) t.setAttribute('aria-expanded', 'true'); resaltar(bar); }
-    consejo('El panel lateral se plegó para darle más mapa (el botón ▶ bajo el zoom lo vuelve a abrir). Pruebe las Capas de la derecha, acérquese con la rueda o los botones + y −.');
-    setTimeout(() => marcar(0), 1500);
-  }
-  function accionEjercicio() {
-    cerrar(true);
-    try { if (window.aresDecision && window.aresDecision.abrir) { window.aresDecision.abrir(); marcar(1); return; } } catch (_) { /* sin modulo de decision */ }
-    try { if (window.aresSim && window.aresSim.abrir) { window.aresSim.abrir(); marcar(1); return; } } catch (_) { /* sin simulacion */ }
-    consejo('El ejercicio no está habilitado en este teatro o para su rol. Se activa desde el menú Mapa → Decisión o Simulación.');
-  }
-  function accionMensaje() {
-    cerrar(true);
-    try { if (typeof window.abrirMensajes === 'function') { window.abrirMensajes(); consejo('Escriba un mensaje y envíelo: el paso se marca solo cuando sale.'); return; } } catch (_) { /* nada */ }
-    consejo('La mensajería no está disponible para su rol en este teatro.');
+    if (m.fn === 'mapa') {
+      try { if (typeof cambiarPestana === 'function') cambiarPestana('tactica'); } catch (_) { /* ya esta */ }
+      try { if (window.aresSidebar && !window.aresSidebar.oculto()) window.aresSidebar.ocultar(); } catch (_) { /* nada */ }
+      const bar = document.querySelector('.layer-control-bar');
+      if (bar) { bar.classList.remove('lc-cerrada'); const t = bar.querySelector('.lc-toggle'); if (t) t.setAttribute('aria-expanded', 'true'); resaltar(bar); }
+      consejo('El panel lateral se plegó para darle más mapa (el botón ▶ bajo el zoom lo vuelve a abrir). Probá las Capas de la derecha y acercate con la rueda o los botones + y −.');
+      setTimeout(() => marcar('mapa'), 1500); return;
+    }
+    const b = (m.btn || []).map($).filter(visible)[0];
+    if (!b) { consejo(m.donde ? ('Esta función está en: ' + m.donde) : 'Esta función no está habilitada para su rol o teatro.'); return; }
+    const g = b.closest && b.closest('.am-grupo'); if (g && window.aresMenus && g.dataset.k) { try { window.aresMenus.abrir(g.dataset.k); } catch (_) { /* nada */ } }
+    setTimeout(() => resaltar(b), 60);
+    consejo('Está acá: «' + String(b.textContent || '').replace(/\s+/g, ' ').trim() + '». ' + m.d);
   }
 
-  function cerrar(oculta) {
-    const f = $('bv-fondo'); if (f) f.remove(); document.removeEventListener('keydown', alTecla, true);
-    est.visto = true; guardarEst();
-    pintarPildora();
+  /* ---------- panel ---------- */
+  function cerrar(sinPildora) {
+    const f = $('ms-fondo'); if (f) f.remove(); document.removeEventListener('keydown', alTecla, true);
+    asegurarEst(); est.visto = true; guardarEst(); pintarPildora();
   }
   function alTecla(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }
 
-  function pintar() {
-    const caja = $('bv-caja'); if (!caja) return; caja.textContent = '';
-    const demo = esDemo(), d = window.__demo;
-    caja.appendChild(el('h2', '', demo ? 'Bienvenido a A.R.E.S. C4I' : 'Recorrido rápido de A.R.E.S. C4I')); caja.querySelector('h2').id = 'bv-tit';
-    caja.appendChild(el('p', 'bv-sub', demo ? 'Sistema de conducción de operaciones con varios teatros. Esta es una demostración con datos de ejemplo: nada de lo que haga afecta a otros usuarios. Son tres pasos y lleva pocos minutos.' : 'Tres pasos para conocer lo esencial: el mapa, el ejercicio de decisión y la mensajería.'));
-    if (demo && d && Number(d.vence) > 0) caja.appendChild(el('div', 'bv-vence', 'Su acceso de prueba vence el ' + new Date(Number(d.vence)).toLocaleDateString('es-AR')));
-    PASOS.forEach((p, i) => {
-      const f = el('div', 'bv-paso' + (est.p[i] ? ' hecho' : '')), n = el('div', 'bv-num', est.p[i] ? '✓' : String(i + 1)), x = el('div', 'bv-txt');
-      x.appendChild(el('b', '', p.t)); x.appendChild(el('span', '', p.d));
-      const b = el('button', 'bv-btn', est.p[i] ? 'Repetir' : p.b); b.type = 'button'; b.addEventListener('click', p.f);
-      f.append(n, x, b); caja.appendChild(f);
-    });
-    if (hechos() === 3) caja.appendChild(el('div', '', '¡Listo! Ya recorrió lo esencial. Siga explorando: el menú Mapa tiene los demás módulos y, en su nombre (arriba a la derecha), puede cambiar su clave o volver a esta guía.')).id = 'bv-fin';
-    const pie = el('div', ''); pie.id = 'bv-pie';
-    pie.appendChild(el('span', 'bv-prog', hechos() + ' de 3 pasos'));
-    const c = el('button', '', hechos() === 3 ? 'Empezar a usar el sistema' : 'Explorar por mi cuenta'); c.type = 'button'; c.addEventListener('click', () => cerrar()); pie.appendChild(c);
-    caja.appendChild(pie);
-    const pri = caja.querySelector('.bv-paso:not(.hecho) .bv-btn') || caja.querySelector('.bv-btn'); if (pri && !caja.dataset.foco) { caja.dataset.foco = '1'; pri.focus(); }
+  async function consultarDemo() {
+    const k = miEmail() + '|' + ((window.ARES_TEATRO && window.ARES_TEATRO.id) || '');
+    if (infoDemoClave === k && infoDemo) return infoDemo;
+    infoDemoClave = k; infoDemo = { demo: false, practica: false, puedeMarchar: false };
+    try { const r = await llamar('DEMO_ESTADO'); if (r && r.status === 'success') infoDemo = r; } catch (_) { /* sin servidor: sin boton de marcha */ }
+    return infoDemo;
   }
-  function abrir() {
-    if (!logueado()) return; if ($('bv-fondo')) return;
-    const c = cargarEst(); if (cargadoPara !== miEmail()) { est = c; cargadoPara = miEmail(); }
-    const f = el('div', ''); f.id = 'bv-fondo'; const caja = el('div', ''); caja.id = 'bv-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'bv-tit');
-    f.appendChild(caja); f.addEventListener('mousedown', e => { if (e.target === f) cerrar(); });
-    document.body.appendChild(f); document.addEventListener('keydown', alTecla, true);
-    pintar(); const p = $('bv-pildora'); if (p) p.remove();
-  }
-  function pintarPildora() {
-    let p = $('bv-pildora');
-    const mostrar = logueado() && esDemo() && est.visto && !est.oculta && hechos() < 3 && !$('bv-fondo');
-    if (!mostrar) { if (p) p.remove(); return; }
-    if (p) { p.querySelector('.bv-mini').textContent = hechos() + '/3'; return; }
-    p = el('button', ''); p.id = 'bv-pildora'; p.type = 'button'; p.setAttribute('aria-label', 'Abrir la guía de inicio');
-    p.appendChild(el('span', '', 'Guía de inicio')); p.appendChild(el('span', 'bv-mini', hechos() + '/3'));
-    p.addEventListener('click', abrir); document.body.appendChild(p);
+  async function llamar(accion, extra) {
+    const r = await (await fetch(COP_API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action: accion, email: sesionActiva.email, pin: sesionActiva.pin }, extra || {})) })).json();
+    return r;
   }
 
-  /* el paso 3 se marca solo cuando un mensaje sale de verdad */
+  function pintar() {
+    const caja = $('ms-caja'); if (!caja) return; asegurarEst(); caja.textContent = '';
+    const demo = esDemo(), d = window.__demo, creador = esCreador();
+    if (pestana === 'crear' && !creador) pestana = 'mis';
+    caja.appendChild(el('h2', '', demo ? 'Bienvenido a A.R.E.S. C4I' : 'Misiones de A.R.E.S. C4I')); caja.querySelector('h2').id = 'ms-tit';
+    caja.appendChild(el('p', 'ms-sub', demo ? 'Esta es una demostración con datos de ejemplo de todo tipo, ya cargados: nada de lo que haga afecta a otras personas. Las misiones son opcionales: elija las que quiera, en el orden que quiera.' : 'Guía opcional, función por función. Se marca sola a medida que usted prueba cada cosa. Puede volver a abrirla cuando quiera desde el menú de su nombre.'));
+    if (demo && d && Number(d.vence) > 0) caja.appendChild(el('div', 'ms-vence', 'Su acceso de prueba vence el ' + new Date(Number(d.vence)).toLocaleDateString('es-AR')));
+    const tabs = el('div', ''); tabs.id = 'ms-tabs';
+    [['mis', 'Misiones'], ['ayuda', 'Ayuda por función']].concat(creador ? [['crear', 'Crear y conducir teatros']] : []).forEach(x => { const b = el('button', pestana === x[0] ? 'act' : '', x[1]); b.type = 'button'; b.addEventListener('click', () => { pestana = x[0]; pintar(); }); tabs.appendChild(b); });
+    caja.appendChild(tabs);
+    const tab = pestana === 'crear' ? 'crear' : 'mis', L = lista(tab);
+    if (pestana !== 'ayuda') {
+      const n = hechos(tab), bar = el('div', ''); bar.id = 'ms-barra'; const bi = el('div', ''); bi.style.width = (L.length ? Math.round(100 * n / L.length) : 0) + '%'; bar.appendChild(bi); caja.appendChild(bar);
+    }
+    const cuerpo = el('div', ''); cuerpo.id = 'ms-lista'; caja.appendChild(cuerpo);
+    if (pestana === 'mis' && infoDemo && infoDemo.puedeMarchar && (infoDemo.demo || infoDemo.practica)) {
+      const mc = el('div', 'ms-marcha'); mc.appendChild(el('div', '', 'Escenario: puede ponerlo en marcha para ver el sistema «vivo». Inicia el ejercicio guiado (avisos, un río que sube, una falla de enlace) y hace avanzar unos días del brote epidémico. Cada vez que lo pulsa, el brote avanza otros 3 días.'));
+      const bt = el('button', '', '▶ Poner en marcha el escenario'); bt.type = 'button'; const res = el('div', 'ms-res'); res.textContent = ultimoRes; mc.append(bt, res);
+      bt.addEventListener('click', async () => { bt.disabled = true; res.textContent = ultimoRes = 'Poniendo en marcha…'; try { const r = await llamar('DEMO_MARCHA'); ultimoRes = r.status === 'success' ? (r.informe || []).join(' ') : ('⚠ ' + (r.message || 'No se pudo')); res.textContent = ultimoRes; if (r.status === 'success') consultarCoach(true); } catch (e) { ultimoRes = '⚠ Sin conexión.'; res.textContent = ultimoRes; } bt.disabled = false; });
+      cuerpo.appendChild(mc);
+    }
+    if (pestana === 'ayuda') {
+      cuerpo.appendChild(el('p', 'ms-sub', 'Qué hace cada función y dónde está. «Mostrame» abre el menú y resalta el botón.'));
+      OPER.filter(m => m.btn && anclaVisible(m)).forEach(m => { const f = el('div', 'ms-paso'), x = el('div', 'ms-txt'); x.appendChild(el('b', '', (m.btn[0] ? String(($(m.btn.filter(id => visible($(id)))[0]) || {}).textContent || m.t).replace(/\s+/g, ' ').trim() : m.t))); x.appendChild(el('span', '', m.h || m.d)); const b = el('button', 'ms-btn', 'Mostrame'); b.type = 'button'; b.addEventListener('click', () => mostrar(m)); f.append(x, b); cuerpo.appendChild(f); });
+      if (!cuerpo.querySelector('.ms-paso')) cuerpo.appendChild(el('p', 'ms-sub', 'No hay funciones para mostrar todavía: espere a que termine de cargar el teatro.'));
+    } else {
+      if (!L.length) cuerpo.appendChild(el('p', 'ms-sub', 'No hay misiones para su rol en este teatro.'));
+      L.forEach((m, i) => {
+        const hecho = !!est.hecho[m.id], f = el('div', 'ms-paso' + (hecho ? ' hecho' : '')), n = el('div', 'ms-num', hecho ? '✓' : String(i + 1)), x = el('div', 'ms-txt');
+        x.appendChild(el('b', '', m.t)); x.appendChild(el('span', '', m.d));
+        const b = el('button', 'ms-btn', hecho ? 'Repetir' : 'Mostrame'); b.type = 'button'; b.addEventListener('click', () => mostrar(m));
+        f.append(n, x, b); cuerpo.appendChild(f);
+      });
+    }
+    const pie = el('div', ''); pie.id = 'ms-pie';
+    pie.appendChild(el('span', 'ms-prog', pestana === 'ayuda' ? 'Ayuda por función' : (hechos(tab) + ' de ' + L.length + ' misiones')));
+    const der = el('div', '');
+    const ocul = el('button', '', est.oculta ? 'Mostrar el botón flotante' : 'Ocultar el botón flotante'); ocul.type = 'button'; ocul.style.marginRight = '6px'; ocul.addEventListener('click', () => { est.oculta = !est.oculta; guardarEst(); pintarPildora(); pintar(); }); der.appendChild(ocul);
+    const c = el('button', '', 'Cerrar'); c.type = 'button'; c.addEventListener('click', () => cerrar()); der.appendChild(c); pie.appendChild(der);
+    caja.appendChild(pie);
+  }
+  function abrir(tab) {
+    if (!logueado() && !(window.__super && $('panel-mando'))) return; if ($('ms-fondo')) return; asegurarEst(); pestana = tab || 'mis';
+    const f = el('div', ''); f.id = 'ms-fondo'; const caja = el('div', ''); caja.id = 'ms-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'ms-tit');
+    f.appendChild(caja); f.addEventListener('mousedown', e => { if (e.target === f) cerrar(); });
+    document.body.appendChild(f); document.addEventListener('keydown', alTecla, true);
+    pintar(); const p = $('ms-pildora'); if (p) p.remove();
+    consultarDemo().then(() => { if ($('ms-caja')) pintar(); });
+  }
+  function pintarPildora() {
+    asegurarEst(); let p = $('ms-pildora');
+    const aplica = logueado() && (esDemo() || esCreador()), L = lista(esDemo() ? 'mis' : (esCreador() ? 'crear' : 'mis'));
+    const mostrar = aplica && est.visto && !est.oculta && !$('ms-fondo') && L.length > 0 && hechos(esDemo() ? 'mis' : 'crear') < L.length;
+    if (!mostrar) { if (p) p.remove(); return; }
+    const tx = hechos(esDemo() ? 'mis' : 'crear') + '/' + L.length;
+    if (p) { p.querySelector('.ms-mini').textContent = tx; return; }
+    p = el('button', ''); p.id = 'ms-pildora'; p.type = 'button'; p.setAttribute('aria-label', 'Abrir las misiones');
+    p.appendChild(el('span', '', 'Misiones')); p.appendChild(el('span', 'ms-mini', tx));
+    p.addEventListener('click', () => abrir()); document.body.appendChild(p);
+  }
+
+  /* ---------- deteccion: acciones que salen de verdad + botones abiertos ---------- */
   const f0 = window.fetch;
   if (typeof f0 === 'function') window.fetch = function (u, o) {
     const pr = f0.apply(this, arguments);
-    try { if (o && typeof o.body === 'string' && o.body.indexOf('"action":"MSG_ENVIAR"') > -1) pr.then(r => r.clone().json()).then(j => { if (j && j.status === 'success') marcar(2); }).catch(() => { /* nada */ }); } catch (_) { /* nada */ }
+    try {
+      if (o && typeof o.body === 'string' && o.body.charAt(0) === '{') {
+        const b = JSON.parse(o.body), k = b.action === 'ADMIN' ? b.op : b.action;
+        if (k && TODAS.some(m => m.acts && m.acts.indexOf(k) >= 0)) pr.then(r => r.clone().json()).then(j => { if (j && j.status === 'success') TODAS.forEach(m => { if (m.acts && m.acts.indexOf(k) >= 0) marcar(m.id); }); }).catch(() => { /* nada */ });
+      }
+    } catch (_) { /* nada */ }
     return pr;
   };
+  document.addEventListener('click', e => {
+    try { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || !b.id) return; TODAS.forEach(m => { if (m.open && m.btn && m.btn.indexOf(b.id) >= 0 && logueado()) marcar(m.id); }); } catch (_) { /* nada */ }
+  }, true);
 
-  /* entrada en el menu de usuario */
+  /* ---------- Entrenador del ejercicio guiado (solo teatros de demostracion o practica) ---------- */
+  const TIPS = [
+    [/inicio del ejercicio/i, 'Llegó el aviso inicial. Abrí Mensajes y confirmá la recepción: es lo primero que se evalúa.'],
+    [/^nivel$/i, 'Subió el nivel de un río. Abrí Meteo → Ríos y compará la estación afectada con sus umbrales de alerta y evacuación.'],
+    [/^falla$/i, 'Se cayó el enlace con el puesto de comando: por unos minutos los mensajes no salen. Anotá qué harías (Ejercicio → Decidir) y esperá a que se restablezca.'],
+    [/meteorol/i, 'Llegó un parte meteorológico. Decidí y registrá tu decisión: informar al jefe y alistar medios (Ejercicio → Decidir).'],
+    [/control de decisi/i, 'Se está verificando si atendiste el parte. Si todavía no registraste tu decisión, hacelo ahora.']
+  ];
+  let ultimaInyeccion = '', habiaActiva = false, tCoach = 0, finCoach = 0;
+  function coachCaja(txt, fijo) {
+    let c = $('ms-coach'); if (!c) { c = el('div', ''); c.id = 'ms-coach'; c.setAttribute('role', 'status'); document.body.appendChild(c); }
+    if (fijo) ultimoTip = txt; c.textContent = ''; c.appendChild(el('b', '', 'Entrenador')); c.appendChild(el('div', '', txt));
+    const x = el('button', '', 'Ocultar el entrenador'); x.type = 'button'; x.addEventListener('click', () => { est.coach = false; guardarEst(); c.remove(); }); c.appendChild(x);
+    clearTimeout(finCoach); if (!fijo) finCoach = setTimeout(() => { const q = $('ms-coach'); if (q) q.remove(); }, 15000);
+  }
+  async function consultarCoach(forzar) {
+    if (!logueado() || !est.coach || document.visibilityState === 'hidden') return;
+    const dm = await consultarDemo(); if (!(dm.demo || dm.practica)) return;
+    let r; try { r = await llamar('EX_ESTADO'); } catch (_) { return; }
+    if (!r || r.status !== 'success' || !r.habilitado) return;
+    if (!r.activa) { if (habiaActiva) { habiaActiva = false; ultimaInyeccion = ''; coachCaja('El ejercicio terminó. Pedile al Administrador el informe (botón Ejercicio → Informe): muestra tus tiempos de lectura y decisiones.'); } else { const c = $('ms-coach'); if (c) c.remove(); } return; }
+    habiaActiva = true; const hs = r.hechas || [], u = hs.length ? hs[hs.length - 1] : null;
+    if (r.falla > 0) { coachCaja('Enlace caído: faltan unos ' + r.falla + ' min. Los mensajes no salen; registrá qué harías en Ejercicio → Decidir.', true); return; }
+    if (!u) { if (forzar || !$('ms-coach')) coachCaja('El ejercicio está en marcha (t = ' + (r.corrida && r.corrida.t) + ' min). Esté atento: llegará el primer aviso.', true); return; }
+    if (u.id !== ultimaInyeccion || forzar) { ultimaInyeccion = u.id; const t = TIPS.filter(x => x[0].test(String(u.titulo || '')))[0]; coachCaja(t ? t[1] : ('Llegó «' + u.titulo + '». Leé el aviso en Mensajes y registrá tu decisión en Ejercicio → Decidir.'), true); }
+    else if (!$('ms-coach') && ultimoTip) coachCaja(ultimoTip, true);
+  }
+  setInterval(() => { const t = Date.now(); if (t - tCoach >= 20000) { tCoach = t; consultarCoach(false); } }, 4000);
+
+  /* ---------- entrada en el menu de usuario y apertura automatica ---------- */
   function menu() {
-    const panel = $('ares-user-panel'); if (!panel || $('btn-bienvenida')) return;
-    const b = el('button', '', 'Guía de bienvenida'); b.id = 'btn-bienvenida'; b.type = 'button'; b.addEventListener('click', e => { e.stopPropagation(); abrir(); });
+    const panel = $('ares-user-panel'); if (!panel || $('btn-misiones')) return;
+    const b = el('button', '', 'Misiones y ayuda'); b.id = 'btn-misiones'; b.type = 'button'; b.addEventListener('click', e => { e.stopPropagation(); abrir(); });
     const salir = panel.querySelector('.t-salir'); panel.insertBefore(b, salir || null);
   }
-  /* apertura automatica: una sola vez por cuenta demo, cuando ya no hay pantallas previas (cambio de clave, elegir teatro) */
   let esperando = 0;
   function vigilar() {
-    if (!logueado()) { if ($('bv-pildora')) $('bv-pildora').remove(); cargadoPara = ''; esperando = 0; return; }
-    menu();
-    if (cargadoPara !== miEmail()) { est = cargarEst(); cargadoPara = miEmail(); }
-    const bloqueado = !!($('clave-fondo') || $('modal-login') && getComputedStyle($('modal-login')).display !== 'none' || document.querySelector('#elegir-teatro, .elegir-teatro'));
-    if (esDemo() && !est.visto && !$('bv-fondo')) { if (bloqueado) { esperando = 0; return; } if (++esperando >= 2) { esperando = -99; abrir(); } }
+    if (!logueado()) { const p = $('ms-pildora'); if (p) p.remove(); const c = $('ms-coach'); if (c) c.remove(); cargadoPara = ''; esperando = 0; habiaActiva = false; ultimaInyeccion = ''; return; }
+    menu(); asegurarEst();
+    const bloqueado = !!($('clave-fondo') || ($('modal-login') && getComputedStyle($('modal-login')).display !== 'none') || document.querySelector('#elegir-teatro, .elegir-teatro'));
+    if ((esDemo() || esCreador()) && !est.visto && !$('ms-fondo')) { if (bloqueado) { esperando = 0; return; } if (++esperando >= 2) { esperando = -99; abrir(esDemo() ? 'mis' : 'crear'); } }
     pintarPildora();
   }
   setInterval(vigilar, 700);
-  window.aresBienvenida = { abrir: abrir, cerrar: cerrar, estado: () => ({ p: est.p.slice(), visto: est.visto }), reiniciar: () => { est = { p: [false, false, false], visto: false, oculta: false }; guardarEst(); esperando = 0; } };
+  window.aresMisiones = { abrir: abrir, abrirPrimera: () => { asegurarEst(); if (!est.visto && !$('ms-fondo')) abrir('crear'); }, cerrar: cerrar, estado: () => ({ hecho: Object.assign({}, est.hecho), visto: est.visto }), reiniciar: () => { est = { hecho: {}, visto: false, oculta: false, coach: true }; guardarEst(); esperando = 0; }, marcar: marcar };
+  window.aresBienvenida = window.aresMisiones;     // compatibilidad con la guia anterior
 })();
 </script>
-<!-- ===== FIN BLOQUE BIENVENIDA ===== -->
+<!-- ===== FIN BLOQUE MISIONES ===== -->
 <!-- ===== INICIO BLOQUE TIEMPO REAL: reproductor animado de la simulacion + planificador de ataque (pegar antes de </body>; el ensamblador lo ubica solo) ===== -->
 <style>
   .tr-div { background: none !important; border: none !important; }
