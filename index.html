@@ -76,7 +76,7 @@ table.analytics-table th{background:#1e293b;color:#fff}
 <div id="modal-login" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
   <div style="background: #1e293b; padding: 2rem; border-radius: 8px; border: 1px solid #334155; width: 340px; color: #f8fafc; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <h2 style="margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-align: center;">A.R.E.S. C4I</h2>
-    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v98</div>
+    <div style="text-align:center;font-size:0.8rem;color:#7dd3fc;font-weight:600;letter-spacing:.02em;margin:-2px 0 6px">Ayuda en Respuesta a Emergencias y Situaciones críticas</div><p style="font-size: 0.85rem; color: #94a3b8; text-align: center;">Acceso restringido · Personal autorizado</p><div style="text-align:center;font-size:10px;color:#475569;margin-top:-6px">versión 2026-12-26-v99</div>
     
     <label style="font-size: 0.8rem; display: block; margin-top: 1rem;">Correo institucional / Usuario:</label>
     <input type="text" id="login-email" autocomplete="off" autocapitalize="none" autocorrect="off" inputmode="email" spellcheck="false" placeholder="usuario o correo" onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus();" style="width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.25rem; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff;">
@@ -329,7 +329,7 @@ let mapTactico, mapRadar, radarCargado = false, modoSeleccionMapa = null;
 // ==========================================
 // SISTEMA DE AUTENTICACIÓN Y SESIÓN
 // ==========================================
-const COP_API_URL = "https://script.google.com/macros/s/AKfycbxY8b3Fiibi546kPYc3DYMdxdIZIk1KbFvbqMKtX6tg11RSIC9rjjSdnDAh9b2_MPvvUA/exec";
+const COP_API_URL = "https://script.google.com/macros/s/AKfycbwNDciY5CGKFtNuKK8XOgvllmddvljBKUDqwZbm67jQRcC4vMtw0iniJsxA0JlVPwfyIA/exec";
 
 
 ;
@@ -5514,7 +5514,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!n7 && !n3) return null; return { p7: Math.round(p7), f3: Math.round(f3), n7: n7, n3: n3 };
   }
   async function cargarCuencas(forzar) {
-    if (cuencaCarga || !zonaCuenca) return; if (!forzar && datosCuenca && Date.now() - cuencaT < 30 * 60e3) { pintarCuencas(); return; }
+    if (cuencaCarga) return; if (!forzar && datosCuenca && datosCuenca !== 'error' && Date.now() - cuencaT < 30 * 60e3) { pintarCuencas(); return; }
     cuencaCarga = true; pintarCuencas();
     try {
       const la = CUENCAS.map(c => c[2]).join(','), lo = CUENCAS.map(c => c[3]).join(',');
@@ -5590,6 +5590,106 @@ window.addEventListener('DOMContentLoaded', () => {
     if (panel && zonaPartes && zonaPartes.parentNode === panel) panel.insertBefore(caja, zonaPartes);          // arriba de todo: es el aviso más importante del panel
     else cuerpo.insertBefore(caja, cuerpo.querySelector('summary') ? cuerpo.querySelector('summary').nextSibling : cuerpo.firstChild);
   }
+
+  // ---- PREVISIÓN DE CRECIDA (panel «Inteligencia y situación»): junta lo que viene de aguas arriba. No calcula cuánto va a subir: muestra datos, tendencias y el pronóstico oficial.
+  let prevSig = '', prevCarga = 0, prevForm = false;
+  const PREV_ROLES = ['meteorologo', 'administrador'];
+  function previsionTick(forzar) {
+    try {
+      const grid = document.querySelector('#vista-analytics .analytics-grid'), vista = $('vista-analytics');
+      if (!activa() || !tieneHidrico() || !grid) { if (prevSig || document.getElementById('card-prevision')) { document.querySelectorAll('#card-prevision').forEach(n => n.remove()); prevSig = ''; } return; }
+      if (!vista || !vista.classList.contains('active')) return;
+      if (forzar || Date.now() - prevCarga > 5 * 60e3) { prevCarga = Date.now(); cargarSerieRios().catch(() => null).then(() => previsionTick(false)); cargarCuencas(false).catch(() => null).then(() => previsionTick(false)); }
+      if (!serieRios) return;
+      const sig = JSON.stringify([serieRios.hasta, serieRios.onda && serieRios.onda.t, serieRios.cuenca, cuencaT, typeof datosCuenca === 'string' ? datosCuenca : 'ok', prevForm]);
+      if (sig === prevSig && document.getElementById('card-prevision')) return;
+      if (prevForm && document.getElementById('card-prevision') && !forzar && sig !== prevSig && document.getElementById('prev-form-activo')) { prevSig = sig; return; }   // no se pisa un formulario a medio llenar
+      prevSig = sig; pintarPrevision(grid);
+    } catch (e) { try { console.warn('previsión de crecida:', e && e.message); } catch (_) { /* nada */ } }   // la tarjeta es informativa: nunca debe romper la pantalla
+  }
+  function pintarPrevision(grid) {
+    document.querySelectorAll('#card-prevision').forEach(n => n.remove());
+    const o = serieRios && serieRios.onda, cu = serieRios && serieRios.cuenca; if (!o && !cu) return;
+    const mil = n => Math.round(n).toLocaleString('es-AR'), cort = d => String(d || '').slice(8, 10) + '/' + String(d || '').slice(5, 7), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + f2(Math.abs(n));
+    const hoyIso = new Date().toLocaleDateString('en-CA'), rolMio = (() => { try { return String(sesionActiva.rol || '').toLowerCase(); } catch (_) { return ''; } })();
+    const card = el('div', 'grid-column:span 2'); card.className = 'analytics-card'; card.id = 'card-prevision';
+    const txt = (css, t) => el('div', 'font-size:12.5px;color:inherit;' + (css || ''), t);
+    card.appendChild(el('h4', '', '🌊 Previsión de crecida: lo que viene de aguas arriba'));
+    // --- semáforo general
+    const yac = o ? ({ ONDA_CRITICA: 3, ONDA: 2, ALTO: 1, VIGILANCIA: 1 }[o.estado] || 0) : 0, par = cu ? (cu.estado === 'SUBE' ? 2 : cu.py && cu.py.some(x => x.max && x.edad <= 6) ? 1 : 0) : 0;
+    const dc = Array.isArray(datosCuenca) ? datosCuenca.filter(x => x.p7 !== undefined) : [], llu = dc.some(x => nivelLluvia(x.p7, x.f3) === 2) ? 1 : 0, niv = Math.max(yac, par, llu);
+    const COL = [['#dcfce7', '#16a34a', '#14532d', 'Sin señales de agua nueva desde aguas arriba'], ['#fef9c3', '#ca8a04', '#713f12', 'Vigilancia: hay señales aguas arriba'], ['#ffedd5', '#ea580c', '#7c2d12', 'Hay agua en camino hacia Corrientes y Barranqueras'], ['#fee2e2', '#dc2626', '#7f1d1d', 'Hay agua en camino hacia Corrientes y Barranqueras: onda grande']][niv];
+    const ban = el('div', 'padding:8px 10px;border-radius:6px;border-left:5px solid ' + COL[1] + ';background:' + COL[0] + ';color:' + COL[2] + ';margin-bottom:8px'); ban.id = 'prev-semaforo';
+    ban.appendChild(el('div', 'font-weight:bold;font-size:14px', COL[3]));
+    ban.appendChild(el('div', 'font-size:12px;margin-top:2px', 'Paraná / Yacyretá: ' + (o ? ({ ONDA_CRITICA: 'onda grande en camino', ONDA: 'onda en camino', ALTO: 'caudal alto', BAJANDO: 'caudal alto bajando', VIGILANCIA: 'caudal subiendo', NORMAL: 'normal', SIN_DATO: 'sin dato' }[o.estado] || o.estado) : 'sin dato') + ' · Río Paraguay: ' + (cu ? ({ SUBE: 'subiendo', BAJA: 'bajando', ESTABLE: 'estable', SIN_DATO: 'sin dato aguas arriba' }[cu.estado] || cu.estado) : 'sin dato') + ' · Lluvia en cuencas altas: ' + (Array.isArray(datosCuenca) ? (llu ? 'abundante en algún punto' : dc.some(x => nivelLluvia(x.p7, x.f3) === 1) ? 'moderada' : 'sin lluvias significativas') : datosCuenca === 'error' ? 'no se pudo consultar' : 'consultando…')));
+    card.appendChild(ban);
+    const sec = t => { const d = el('div', 'font-weight:bold;color:inherit;font-size:13px;margin:10px 0 3px;border-bottom:1px solid rgba(148,163,184,.45);padding-bottom:2px', t); card.appendChild(d); return d; };
+    // --- 1) Paraná / Yacyretá
+    sec('1) Río Paraná · Yacyretá (caudal que sale hacia Corrientes)');
+    if (o && o.E) {
+      const d3 = o.E.d3, fl = d3 === null ? '' : d3 >= (o.subeM3s || 1500) ? ' · ▲ sube ' + mil(d3) + ' m³/s en 3 días' : d3 <= -(o.subeM3s || 1500) ? ' · ▼ baja ' + mil(-d3) + ' m³/s en 3 días' : ' · estable en 3 días (' + (d3 > 0 ? '+' : '') + mil(d3) + ')';
+      card.appendChild(txt('', mil(o.E.v) + ' m³/s el ' + cort(o.E.f) + fl + '. Alerta del INA ' + mil(o.umbral.alerta) + ' · evacuación ' + mil(o.umbral.evac) + ' m³/s.' + (o.A ? ' Ingresa a Yacyretá: ' + mil(o.A.v) + '.' : '') + (o.C ? ' Confluencia (cerca de Itaipú): ' + mil(o.C.v) + '.' : '')));
+      if ((o.estado === 'ONDA' || o.estado === 'ONDA_CRITICA') && o.ventana) card.appendChild(txt('font-weight:bold;margin-top:2px', 'Se esperaría notarlo en Corrientes y Barranqueras del ' + o.ventana[0] + ' al ' + o.ventana[1] + ' (3 a 5 días después, con pico cerca del 4.º; medido con datos de 2012 a 2026).'));
+    } else card.appendChild(txt('opacity:.72', 'Sin dato de Yacyretá: se actualiza al sincronizar los ríos.'));
+    const refs = (cu && cu.ref) || []; if (refs.length) card.appendChild(txt('margin-top:3px;opacity:.85', 'Paraná aguas arriba de Corrientes: ' + refs.map(x => x.n + ' ' + f2(x.v) + ' m' + (x.tend === 'SUBE' ? ' ▲' : x.tend === 'BAJA' ? ' ▼' : x.tend ? ' ═' : '') + ' (' + cort(x.f) + ')').join(' · ')));
+    // --- 2) Río Paraguay
+    sec('2) Río Paraguay (aguas arriba y cerca de la confluencia)');
+    const py = (cu && cu.py) || [];
+    if (py.length) {
+      const t = el('table'); t.className = 'analytics-table'; t.id = 'prev-tabla-paraguay'; const th = el('tr');
+      ['Estación', 'Nivel', 'Cambio 3 días', 'Pronóstico DMH', 'Fuente'].forEach(h => th.appendChild(el('th', '', h))); const hd = el('thead'); hd.appendChild(th); t.appendChild(hd); const tb = el('tbody');
+      py.forEach(x => { const tr = el('tr'), vi = x.edad > 6;
+        tr.appendChild(el('td', 'font-weight:bold', x.n)); tr.appendChild(el('td', vi ? 'color:#94a3b8' : '', f2(x.v) + ' m · ' + cort(x.f) + (vi ? ' (dato de hace ' + x.edad + ' días)' : '') + (x.max && !vi ? ' · máximo reciente' : '')));
+        tr.appendChild(el('td', 'color:' + (x.tend === 'SUBE' ? '#ef4444' : x.tend === 'BAJA' ? '#22c55e' : 'inherit'), x.d3 === null ? 'sin tendencia' : (x.tend === 'SUBE' ? '▲ ' : x.tend === 'BAJA' ? '▼ ' : '═ ') + sg(x.d3) + ' m'));
+        tr.appendChild(el('td', '', (x.p && x.p.length) ? x.p.map(q => cort(q.d) + ': ' + f2(q.v) + ' m').join(' · ') : '—'));
+        tr.appendChild(el('td', 'font-size:11px;opacity:.7', x.fuente + (x.por ? ' · ' + x.por : ''))); tb.appendChild(tr); });
+      t.appendChild(tb); card.appendChild(t);
+    } else card.appendChild(txt('opacity:.72', 'Sin datos del río Paraguay aguas arriba (Asunción, Pilar…). El INA no los publica en su API o todavía no se encontraron: el Meteorólogo puede cargarlos del informe diario de la DMH de Paraguay.'));
+    const cerca = (o && o.paraguay) || []; if (cerca.length) card.appendChild(txt('margin-top:3px;opacity:.85', 'Cerca de la confluencia (INA): ' + cerca.map(p => p.est + ' ' + f2(p.v) + ' m' + (p.d3 !== null ? ' (' + sg(p.d3) + ' en 3 días)' : '') + ' [alerta ' + f2(p.alerta) + ']').join(' · ') + '.'));
+    card.appendChild(txt('font-size:11.5px;color:#f59e0b;margin-top:3px', 'El tiempo que tarda el agua del Paraguay en llegar a Corrientes todavía no está medido: no hay una fecha estimada para esa onda. Seguí el pronóstico del INA.'));
+    // formulario de carga manual (DMH)
+    if (PREV_ROLES.indexOf(rolMio) >= 0) {
+      const bt = el('button', 'margin-top:6px;background:#0369a1;color:#fff;border:0;border-radius:4px;padding:5px 10px;cursor:pointer;font-size:12px', prevForm ? '✕ Cerrar carga' : '➕ Cargar nivel del Paraguay (informe DMH)'); bt.type = 'button'; bt.id = 'prev-btn-cargar';
+      bt.onclick = () => { prevForm = !prevForm; prevSig = ''; previsionTick(false); }; card.appendChild(bt);
+      if (prevForm) {
+        const f = el('div', 'margin-top:6px;padding:8px;border:1px solid rgba(148,163,184,.45);border-radius:6px;background:rgba(148,163,184,.12)'); f.id = 'prev-form-activo';
+        const st = 'padding:3px 5px;border:1px solid #94a3b8;border-radius:4px;font-size:12px;background:#fff;color:#0f172a', fila = el('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center');
+        const se = el('select', st); (cu && cu.estaciones || ['Asunción', 'Pilar', 'Concepción', 'Alberdi']).forEach(n => { const op = el('option', '', n); op.value = n; if (n === 'Asunción') op.selected = true; se.appendChild(op); });
+        const ni = el('input', st + ';width:90px'); ni.type = 'number'; ni.step = '0.01'; ni.placeholder = 'Nivel (m)'; const fe = el('input', st); fe.type = 'date'; fe.value = hoyIso;
+        fila.append(el('span', 'font-size:12px', 'Estación'), se, el('span', 'font-size:12px', 'Nivel'), ni, el('span', 'font-size:12px', 'Fecha'), fe); f.appendChild(fila);
+        f.appendChild(txt('font-size:11.5px;margin-top:6px;opacity:.85', 'Pronóstico de la DMH (opcional, hasta 3 fechas):'));
+        const pf = [0, 1, 2].map(() => { const r = el('div', 'display:flex;gap:6px;margin-top:3px'), d = el('input', st); d.type = 'date'; const v = el('input', st + ';width:90px'); v.type = 'number'; v.step = '0.01'; v.placeholder = 'Nivel (m)'; r.append(d, v); f.appendChild(r); return [d, v]; });
+        const msg = el('div', 'font-size:12px;margin-top:5px;min-height:15px'); msg.id = 'prev-msg'; const gb = el('button', 'margin-top:6px;background:#15803d;color:#fff;border:0;border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px', 'Guardar'); gb.type = 'button';
+        gb.onclick = async () => {
+          if (ni.value === '') { msg.textContent = '⚠ Escriba el nivel.'; msg.style.color = '#ef4444'; return; }
+          gb.disabled = true; msg.textContent = '⏳ Guardando…'; msg.style.color = 'inherit';
+          const prono = pf.filter(x => x[0].value || x[1].value).map(x => ({ fecha: x[0].value, nivel: x[1].value }));
+          try {
+            const r = await api('MET_CUENCA_CARGAR', { estacion: se.value, nivel: ni.value, fecha: fe.value, prono: prono });
+            if (r.status === 'success') { serieRios.cuenca = r.cuenca; prevForm = false; prevSig = ''; previsionTick(false); } else { msg.textContent = '⚠ ' + (r.message || 'No se guardó.'); msg.style.color = '#ef4444'; gb.disabled = false; }
+          } catch (e) { msg.textContent = '❌ Sin conexión con el servidor. No se guardó.'; msg.style.color = '#ef4444'; gb.disabled = false; }
+        };
+        f.append(gb, msg); card.appendChild(f);
+      }
+    }
+    // --- 3) lluvia en cuencas altas
+    sec('3) Lluvia en las cuencas altas (Brasil y Paraguay)');
+    if (Array.isArray(datosCuenca)) {
+      const bl = el('div', 'display:flex;flex-wrap:wrap;gap:6px;margin-top:3px'); bl.id = 'prev-lluvia';
+      datosCuenca.forEach(x => { if (x.p7 === undefined) return; const n = nivelLluvia(x.p7, x.f3), c = n === 2 ? ['#fee2e2', '#b91c1c'] : n === 1 ? ['#fef3c7', '#b45309'] : ['#f1f5f9', '#475569'];
+        const ch = el('div', 'padding:3px 7px;border-radius:5px;font-size:11.5px;background:' + c[0] + ';color:' + c[1] + ';border:1px solid ' + c[1] + '55', x.n.replace(/ \(.*$/, '') + ' · 7 d: ' + x.p7 + ' mm · próx. 3 d: ' + x.f3 + ' mm' + (n === 2 ? ' · ABUNDANTE' : n === 1 ? ' · moderada' : '')); ch.title = x.n; bl.appendChild(ch); });
+      card.appendChild(bl);
+    } else card.appendChild(txt('opacity:.72', datosCuenca === 'error' ? 'No se pudo consultar la lluvia (Open-Meteo). Se reintenta sola.' : '⏳ Consultando la lluvia…'));
+    // --- 4) pronóstico oficial
+    sec('4) Pronóstico oficial del INA');
+    const prn = (o && o.prono) || [];
+    if (prn.length) prn.forEach(pr => card.appendChild(txt('margin-top:2px', pr.est + ' (emitido el ' + cort(pr.em) + '): ' + (pr.filas || []).slice(0, 4).map(x => cort(x.f) + ' ' + f2(x.lo) + (x.hi - x.lo > 0.004 ? ' a ' + f2(x.hi) : '') + ' m').join(' · '))));
+    else card.appendChild(txt('opacity:.72', 'Sin pronóstico oficial disponible en este momento.'));
+    const hs = o && o.t ? Math.round((Date.now() - Number(o.t)) / 3600e3) : null;
+    card.appendChild(txt('font-size:11px;opacity:.72;margin-top:8px;line-height:1.45', 'Es una guía de alerta temprana con datos de aguas arriba (INA, DMH de Paraguay y Open-Meteo): no calcula cuánto va a subir. Para eso manda el pronóstico oficial del INA. No incluye la operación de Itaipú ni lluvia local.' + (hs !== null ? ' Datos del INA actualizados hace ' + (hs < 1 ? 'menos de 1' : hs) + ' h.' : '')));
+    grid.insertBefore(card, grid.firstChild);
+  }
+  setInterval(() => previsionTick(false), 2000);
   function pintarRios() {
     if (!zonaRios) return; [...zonaRios.children].forEach(n => { if (n.tagName !== 'SUMMARY') n.remove(); }); const cuerpo = zonaRios, series = (serieRios && serieRios.series) || {}, hs = (serieRios && serieRios.horas) || 72, est = (typeof estacionesHidro !== 'undefined' && estacionesHidro) || [];
     pintarOnda(cuerpo);
@@ -5828,7 +5928,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 2000);
   setInterval(() => { if (activa() && iniciado) { cargarPartes().catch(() => null); cargarAvisos(true).catch(() => null); if (pref.metar) cargarMetar(true).catch(() => null); } }, 180000);
-  window.aresMeteo = { refrescar: () => Promise.all([cargarPartes().catch(() => null), cargarAvisos(true).catch(() => null), cargarSerieRios().catch(() => null)]), cuencas: f => cargarCuencas(f), serieRios: () => serieRios, parteDelDia: parteDelDia, avisos: () => ((avisos && avisos.avisos) || []).slice(), abrir: abrir, recargar: cargarPartes, zonas: zonas, partes: () => ((partes && partes.partes) || []).slice(), selectorDestino: selectorDestino, estiloSel: estiloSel };
+  window.aresMeteo = { refrescar: () => Promise.all([cargarPartes().catch(() => null), cargarAvisos(true).catch(() => null), cargarSerieRios().catch(() => null)]), cuencas: f => cargarCuencas(f), cuencasDatos: () => datosCuenca, prevision: () => { prevSig = ''; previsionTick(true); }, serieRios: () => serieRios, parteDelDia: parteDelDia, avisos: () => ((avisos && avisos.avisos) || []).slice(), abrir: abrir, recargar: cargarPartes, zonas: zonas, partes: () => ((partes && partes.partes) || []).slice(), selectorDestino: selectorDestino, estiloSel: estiloSel };
 })();
 </script>
 <!-- ===== FIN BLOQUE METEOROLOGIA ===== -->
@@ -7080,6 +7180,7 @@ window.addEventListener('DOMContentLoaded', () => {
           est.textContent = '✅ Actualizado' + (n !== null ? ': ' + n + ' estación(es)' : '') + (r.fuente ? ' · ' + r.fuente : '') + (sd ? ' · sin dato: ' + r.sin_dato.slice(0, 4).join(', ') : '') + (r.aviso ? ' · ' + r.aviso : '') + '.';
         } else est.textContent = '⚠ ' + ((r && r.message) || 'Sin confirmación del servidor.');
         try { if (typeof window.refrescarDatosServer === 'function') await window.refrescarDatosServer(); } catch (_) { /* nada */ }
+        try { if (window.aresMeteo && window.aresMeteo.refrescar) await window.aresMeteo.refrescar(); if (window.aresMeteo && window.aresMeteo.prevision) window.aresMeteo.prevision(); } catch (_) { /* nada */ }
       } catch (_) { est.textContent = '❌ Sin conexión.'; }
       b.disabled = false;
     };
